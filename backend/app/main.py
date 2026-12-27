@@ -1,26 +1,66 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.sessions import SessionMiddleware
 
-from app.api import blend
+from app.api import auth, blend, spotify
 from app.config import get_settings
+from app.db.session import init_dev_db
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    await init_dev_db()
+    async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=5.0)) as http:
+        app.state.http = http
+        yield
+
+
+def _allowed_origins(frontend_origin: str, is_dev: bool) -> list[str]:
+    origins = [frontend_origin]
+    if is_dev:  # browsers treat localhost and 127.0.0.1 as different origins
+        for a, b in (("127.0.0.1", "localhost"), ("localhost", "127.0.0.1")):
+            if a in frontend_origin:
+                origins.append(frontend_origin.replace(a, b))
+    return origins
 
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title="Vibe Tribe API", version="0.1.0")
+    app = FastAPI(title="Vibe Tribe API", version="0.1.0", lifespan=lifespan)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[settings.frontend_origin],
+        allow_origins=_allowed_origins(settings.frontend_origin, settings.is_dev),
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    # Signed cookie holding only the user id and in-flight OAuth state (no tokens).
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=settings.session_secret,
+        session_cookie="vt_session",
+        same_site="lax",
+        https_only=not settings.is_dev,
+        max_age=60 * 60 * 24 * 30,
+    )
 
     @app.get("/health", tags=["meta"])
     def health() -> dict[str, object]:
-        return {"status": "ok", "features": {"apple": settings.feature_apple}}
+        return {
+            "status": "ok",
+            "features": {
+                "apple": settings.feature_apple,
+                "spotify": bool(settings.spotify_client_id),
+            },
+        }
 
     app.include_router(blend.router)
+    app.include_router(auth.router)
+    app.include_router(spotify.router)
     return app
 
 

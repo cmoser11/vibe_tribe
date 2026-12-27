@@ -35,6 +35,16 @@ cd frontend && npm install && npm run dev
 Open http://localhost:3000 for the **Blend Lab**: paste each guest's songs and blend.
 If the API runs on a port other than 8000, set `NEXT_PUBLIC_API_URL` in `frontend/.env.local`.
 
+## Connect Spotify (local dev)
+
+1. Create an app at https://developer.spotify.com/dashboard (your account needs **Premium**;
+   Personal-tier apps allow you plus up to 5 users you add under *User Management*).
+2. Add the redirect URI `http://127.0.0.1:8000/auth/spotify/callback` (Spotify rejects `localhost`).
+3. `cp backend/.env.example backend/.env` and fill in `VT_SPOTIFY_CLIENT_ID` / `VT_SPOTIFY_CLIENT_SECRET`.
+4. Open http://127.0.0.1:8000/auth/spotify/login. After sign-in you can call
+   `/services/spotify/playlists`, `/services/spotify/library`, and `/services/spotify/export`
+   (see http://127.0.0.1:8000/docs).
+
 ## Checks
 
 ```bash
