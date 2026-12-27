@@ -14,7 +14,7 @@ from typing import Any
 
 import httpx
 
-from app.adapters.base import AdapterError
+from app.adapters.base import AdapterError, ProviderAuthError, ProviderQuotaError
 
 API_BASE = "https://api.spotify.com/v1"
 MAX_RETRIES = 3
@@ -24,11 +24,11 @@ SEARCH_MAX_LIMIT = 10
 JSON = dict[str, Any]
 
 
-class SpotifyAuthError(AdapterError):
+class SpotifyAuthError(ProviderAuthError):
     """Access token expired or revoked: refresh it, or ask the user to reconnect."""
 
 
-class SpotifyQuotaError(AdapterError):
+class SpotifyQuotaError(ProviderQuotaError):
     """The app's quota is used up; retrying now won't help."""
 
 

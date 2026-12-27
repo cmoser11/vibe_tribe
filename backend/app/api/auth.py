@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import secrets
-from typing import Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -11,16 +11,13 @@ from pydantic import BaseModel
 from sqlalchemy import select
 
 from app.adapters.base import AdapterError
-from app.adapters.spotify import SpotifyClient
-from app.adapters.spotify import oauth as spotify_oauth
 from app.api.deps import DB, HTTP, CurrentUser
 from app.config import get_settings
 from app.db.models import ProviderEnum, ServiceAccount
 from app.services.accounts import AccountNotLinked, get_account, link_account
+from app.services.providers import LinkableProvider, oauth_for
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-
-LinkableProvider = Literal["spotify", "youtube", "apple"]
 
 
 def _safe_return_path(path: str | None) -> str:
@@ -30,22 +27,25 @@ def _safe_return_path(path: str | None) -> str:
     return "/"
 
 
-@router.get("/spotify/login")
-def spotify_login(request: Request, return_to: str | None = None) -> RedirectResponse:
-    settings = get_settings()
-    if not settings.spotify_client_id or not settings.spotify_client_secret:
-        raise HTTPException(503, "Spotify isn't configured: set VT_SPOTIFY_CLIENT_ID/SECRET")
+@router.get("/{provider}/login")
+def login(
+    provider: LinkableProvider, request: Request, return_to: str | None = None
+) -> RedirectResponse:
+    oauth = oauth_for(provider)
+    if not oauth.configured():
+        raise HTTPException(503, f"{provider} isn't configured: set {oauth.env_hint}")
     state = secrets.token_urlsafe(24)
-    request.session["oauth_state"] = state
-    request.session["return_to"] = _safe_return_path(return_to)
-    url = spotify_oauth.authorize_url(
-        settings.spotify_client_id, settings.spotify_redirect_uri, state
-    )
-    return RedirectResponse(url, status_code=302)
+    request.session["oauth"] = {
+        "state": state,
+        "provider": provider,
+        "return_to": _safe_return_path(return_to),
+    }
+    return RedirectResponse(oauth.authorize_url(state), status_code=302)
 
 
-@router.get("/spotify/callback")
-async def spotify_callback(
+@router.get("/{provider}/callback")
+async def callback(
+    provider: LinkableProvider,
     request: Request,
     db: DB,
     http: HTTP,
@@ -54,30 +54,34 @@ async def spotify_callback(
     error: str | None = None,
 ) -> RedirectResponse:
     settings = get_settings()
-    expected = request.session.pop("oauth_state", None)
-    return_to = request.session.pop("return_to", "/")
+    pending = request.session.pop("oauth", None) or {}
+    return_to = _safe_return_path(pending.get("return_to"))
     if error:
-        return RedirectResponse(f"{settings.frontend_origin}{return_to}?spotify_error={error}")
-    if not code or not state or not expected or not secrets.compare_digest(state, expected):
+        return RedirectResponse(
+            f"{settings.frontend_origin}{return_to}?{provider}_error={quote(error)}"
+        )
+    expected = pending.get("state")
+    if (
+        not code
+        or not state
+        or not expected
+        or pending.get("provider") != provider
+        or not secrets.compare_digest(state, expected)
+    ):
         raise HTTPException(400, "Invalid OAuth state; please try signing in again")
 
+    oauth = oauth_for(provider)
     try:
-        tokens = await spotify_oauth.exchange_code(
-            http,
-            settings.spotify_client_id,
-            settings.spotify_client_secret,
-            code,
-            settings.spotify_redirect_uri,
-        )
-        me = await SpotifyClient(tokens.access_token, http).get("/me")
+        tokens = await oauth.exchange(http, code)
+        account_id, display_name = await oauth.identify(http, tokens.access_token)
     except AdapterError as e:
         raise HTTPException(502, str(e)) from e
 
     user = await link_account(
         db,
-        provider=ProviderEnum.spotify,
-        provider_user_id=me["id"],
-        display_name=me.get("display_name") or me["id"],
+        provider=ProviderEnum(provider),
+        provider_user_id=account_id,
+        display_name=display_name,
         tokens=tokens,
         current_user_id=request.session.get("user_id"),
     )

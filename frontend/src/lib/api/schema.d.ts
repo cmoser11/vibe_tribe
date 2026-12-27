@@ -38,15 +38,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/spotify/login": {
+    "/auth/{provider}/login": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Spotify Login */
-        get: operations["spotify_login_auth_spotify_login_get"];
+        /** Login */
+        get: operations["login_auth__provider__login_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -55,15 +55,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/spotify/callback": {
+    "/auth/{provider}/callback": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Spotify Callback */
-        get: operations["spotify_callback_auth_spotify_callback_get"];
+        /** Callback */
+        get: operations["callback_auth__provider__callback_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -127,7 +127,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/services/spotify/playlists": {
+    "/services/{provider}/playlists": {
         parameters: {
             query?: never;
             header?: never;
@@ -135,7 +135,7 @@ export interface paths {
             cookie?: never;
         };
         /** Playlists */
-        get: operations["playlists_services_spotify_playlists_get"];
+        get: operations["playlists_services__provider__playlists_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -144,7 +144,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/services/spotify/playlists/{playlist_id}/tracks": {
+    "/services/{provider}/playlists/{playlist_id}/tracks": {
         parameters: {
             query?: never;
             header?: never;
@@ -152,7 +152,7 @@ export interface paths {
             cookie?: never;
         };
         /** Playlist Tracks */
-        get: operations["playlist_tracks_services_spotify_playlists__playlist_id__tracks_get"];
+        get: operations["playlist_tracks_services__provider__playlists__playlist_id__tracks_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -161,7 +161,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/services/spotify/library": {
+    "/services/{provider}/library": {
         parameters: {
             query?: never;
             header?: never;
@@ -169,7 +169,7 @@ export interface paths {
             cookie?: never;
         };
         /** Library */
-        get: operations["library_services_spotify_library_get"];
+        get: operations["library_services__provider__library_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -178,7 +178,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/services/spotify/export": {
+    "/services/{provider}/export": {
         parameters: {
             query?: never;
             header?: never;
@@ -188,7 +188,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Export */
-        post: operations["export_services_spotify_export_post"];
+        post: operations["export_services__provider__export_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -453,13 +453,15 @@ export interface operations {
             };
         };
     };
-    spotify_login_auth_spotify_login_get: {
+    login_auth__provider__login_get: {
         parameters: {
             query?: {
                 return_to?: string | null;
             };
             header?: never;
-            path?: never;
+            path: {
+                provider: "spotify" | "youtube";
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -484,7 +486,7 @@ export interface operations {
             };
         };
     };
-    spotify_callback_auth_spotify_callback_get: {
+    callback_auth__provider__callback_get: {
         parameters: {
             query?: {
                 code?: string | null;
@@ -492,7 +494,9 @@ export interface operations {
                 error?: string | null;
             };
             header?: never;
-            path?: never;
+            path: {
+                provider: "spotify" | "youtube";
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -542,7 +546,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                provider: "spotify" | "youtube" | "apple";
+                provider: "spotify" | "youtube";
             };
             cookie?: never;
         };
@@ -571,7 +575,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                provider: "spotify" | "youtube" | "apple";
+                provider: "spotify" | "youtube";
             };
             cookie?: never;
         };
@@ -619,11 +623,13 @@ export interface operations {
             };
         };
     };
-    playlists_services_spotify_playlists_get: {
+    playlists_services__provider__playlists_get: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                provider: "spotify" | "youtube";
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -637,13 +643,23 @@ export interface operations {
                     "application/json": components["schemas"]["PlaylistOut"][];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
-    playlist_tracks_services_spotify_playlists__playlist_id__tracks_get: {
+    playlist_tracks_services__provider__playlists__playlist_id__tracks_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
+                provider: "spotify" | "youtube";
                 playlist_id: string;
             };
             cookie?: never;
@@ -670,7 +686,7 @@ export interface operations {
             };
         };
     };
-    library_services_spotify_library_get: {
+    library_services__provider__library_get: {
         parameters: {
             query?: {
                 limit?: number;
@@ -678,7 +694,9 @@ export interface operations {
                 include_top?: boolean;
             };
             header?: never;
-            path?: never;
+            path: {
+                provider: "spotify" | "youtube";
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -703,11 +721,13 @@ export interface operations {
             };
         };
     };
-    export_services_spotify_export_post: {
+    export_services__provider__export_post: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                provider: "spotify" | "youtube";
+            };
             cookie?: never;
         };
         requestBody: {

@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import base64
-from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode
 
 import httpx
 
-from app.adapters.base import AdapterError
+from app.adapters.base import AdapterError, TokenSet
 
 AUTHORIZE_URL = "https://accounts.spotify.com/authorize"
 TOKEN_URL = "https://accounts.spotify.com/api/token"
@@ -28,14 +27,6 @@ SCOPES = (
     "user-read-playback-state",
     "user-modify-playback-state",
 )
-
-
-@dataclass(frozen=True, slots=True)
-class TokenSet:
-    access_token: str
-    refresh_token: str | None
-    expires_at: datetime
-    scope: str
 
 
 def authorize_url(client_id: str, redirect_uri: str, state: str) -> str:

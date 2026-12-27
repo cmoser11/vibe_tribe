@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Any
 
 import httpx
-from rapidfuzz import fuzz
 
 from app.adapters.base import (
     AccountCredentials,
@@ -15,8 +14,8 @@ from app.adapters.base import (
     TrackRef,
 )
 from app.adapters.spotify.client import JSON, SEARCH_MAX_LIMIT, SpotifyClient
+from app.core.matching import match_score
 from app.core.models import CanonicalTrack, Provider, RawTrack
-from app.core.normalize import artist_key, normalize_title
 
 ARTISTS_BATCH = 50
 ADD_ITEMS_BATCH = 100
@@ -110,7 +109,7 @@ class SpotifyAdapter:
         res = await client.get("/search", q=query, type="track", limit=SEARCH_MAX_LIMIT)
         best: tuple[float, str] | None = None
         for item in res.get("tracks", {}).get("items", []):
-            score = match_score(track, item)
+            score = match_score(track, _search_item_to_raw(item))
             if best is None or score > best[0]:
                 best = (score, item["id"])
         if best and best[0] >= FUZZY_ACCEPT:
@@ -197,19 +196,11 @@ def _strip_quotes(s: str) -> str:
     return s.replace('"', "")
 
 
-def match_score(want: CanonicalTrack, item: JSON) -> float:
-    """0..1 similarity of a Spotify search result to the track we're looking for."""
-    title = fuzz.token_sort_ratio(want.norm_title, normalize_title(item.get("name", ""))) / 100
-    item_artists = {artist_key(a.get("name", "")) for a in item.get("artists", [])}
-    want_artists = set(want.norm_artists)
-    if want.norm_primary_artist in item_artists:
-        artist = 1.0
-    elif want_artists & item_artists:
-        artist = 0.8
-    else:
-        artist = 0.0
-    if want.duration_ms and item.get("duration_ms"):
-        diff = abs(want.duration_ms - item["duration_ms"])
-        duration = 1.0 if diff <= 3_000 else max(0.0, 1 - (diff - 3_000) / 30_000)
-        return 0.5 * title + 0.35 * artist + 0.15 * duration
-    return (0.5 * title + 0.35 * artist) / 0.85
+def _search_item_to_raw(item: JSON) -> RawTrack:
+    return RawTrack(
+        title=item.get("name", ""),
+        artists=tuple(a.get("name", "") for a in item.get("artists", [])),
+        duration_ms=item.get("duration_ms"),
+        provider="spotify",
+        provider_id=item.get("id"),
+    )

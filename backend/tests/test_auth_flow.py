@@ -136,3 +136,76 @@ def test_login_needs_configuration(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(get_settings(), "spotify_client_id", "")
     with TestClient(app) as client:
         assert client.get("/auth/spotify/login", follow_redirects=False).status_code == 503
+
+
+GOOGLE_TOKEN = "https://oauth2.googleapis.com/token"
+GOOGLE_USERINFO = "https://openidconnect.googleapis.com/v1/userinfo"
+
+
+@respx.mock
+def test_youtube_links_to_the_signed_in_spotify_user() -> None:
+    respx.post(TOKEN_URL).respond(
+        json={"access_token": "sp_acc", "refresh_token": "sp_ref", "expires_in": 3600}
+    )
+    respx.get(f"{API}/me").respond(json={"id": "sp_user_2", "display_name": "Cam"})
+    google_token = respx.post(GOOGLE_TOKEN).respond(
+        json={"access_token": "g_acc", "refresh_token": "g_ref", "expires_in": 3599}
+    )
+    respx.get(GOOGLE_USERINFO).respond(json={"sub": "google-123", "name": "Cam G"})
+    respx.get("https://www.googleapis.com/youtube/v3/playlists").respond(
+        json={
+            "items": [
+                {"id": "PL1", "snippet": {"title": "Gym"}, "contentDetails": {"itemCount": 3}}
+            ]
+        }
+    )
+
+    with TestClient(app) as client:
+        state = _login(client)
+        client.get(f"/auth/spotify/callback?code=a&state={state}", follow_redirects=False)
+        user_id = client.get("/auth/me").json()["id"]
+
+        r = client.get("/auth/youtube/login", follow_redirects=False)
+        q = parse_qs(urlparse(r.headers["location"]).query)
+        assert urlparse(r.headers["location"]).netloc == "accounts.google.com"
+        assert q["access_type"] == ["offline"] and q["prompt"] == ["consent"]
+        assert q["redirect_uri"] == ["http://127.0.0.1:8000/auth/youtube/callback"]
+        assert "https://www.googleapis.com/auth/youtube.readonly" in q["scope"][0]
+
+        r = client.get(
+            f"/auth/youtube/callback?code=g&state={q['state'][0]}", follow_redirects=False
+        )
+        assert r.status_code == 302
+        assert b"client_secret=test-google-secret" in google_token.calls.last.request.content
+
+        me = client.get("/auth/me").json()
+        assert me["id"] == user_id
+        assert sorted(a["provider"] for a in me["accounts"]) == ["spotify", "youtube"]
+
+        pls = client.get("/services/youtube/playlists")
+        assert pls.status_code == 200 and pls.json()[0]["name"] == "Gym"
+        assert respx.calls.last.request.headers["authorization"] == "Bearer g_acc"
+
+        assert client.delete("/auth/accounts/youtube").status_code == 204
+        assert client.get("/services/youtube/playlists").status_code == 409
+
+
+def test_state_from_one_provider_is_rejected_by_another() -> None:
+    with TestClient(app) as client:
+        state = _login(client)  # issued for Spotify
+        r = client.get(f"/auth/youtube/callback?code=x&state={state}", follow_redirects=False)
+        assert r.status_code == 400
+
+
+def test_error_param_is_url_encoded_in_redirect() -> None:
+    with TestClient(app) as client:
+        _login(client)
+        r = client.get("/auth/spotify/callback?error=bad%26admin%3D1", follow_redirects=False)
+        assert r.headers["location"].endswith("?spotify_error=bad%26admin%3D1")
+
+
+def test_unknown_provider_is_rejected() -> None:
+    with TestClient(app) as client:
+        assert client.get("/auth/napster/login", follow_redirects=False).status_code == 422
+        # Signed-out requests fail auth before the provider is even looked at.
+        assert client.get("/services/napster/playlists").status_code == 401

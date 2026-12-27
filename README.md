@@ -45,6 +45,20 @@ If the API runs on a port other than 8000, set `NEXT_PUBLIC_API_URL` in `fronten
    `/services/spotify/playlists`, `/services/spotify/library`, and `/services/spotify/export`
    (see http://127.0.0.1:8000/docs).
 
+## Connect YouTube / YouTube Music (local dev)
+
+1. In https://console.cloud.google.com create a project and enable **YouTube Data API v3**.
+2. Set up the OAuth consent screen (External, Testing) and add yourself as a test user.
+3. Create an OAuth client of type *Web application* with redirect URI
+   `http://127.0.0.1:8000/auth/youtube/callback`.
+4. Put the ID/secret in `VT_GOOGLE_CLIENT_ID` / `VT_GOOGLE_CLIENT_SECRET`, then open
+   http://127.0.0.1:8000/auth/youtube/login.
+
+There is no official YouTube Music API. YouTube Music playlists you own appear as normal
+playlists, and songs you like land in "Liked videos", which `/services/youtube/library`
+reads (music only). **Quota:** the default is 10,000 units/day. A song lookup costs ~101 units
+and each exported song 50, so exports are capped at 150 songs and lookups are cached.
+
 ## Checks
 
 ```bash

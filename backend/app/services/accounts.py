@@ -8,11 +8,10 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.adapters.base import AccountCredentials
-from app.adapters.spotify import oauth as spotify_oauth
-from app.config import get_settings
+from app.adapters.base import AccountCredentials, TokenSet
 from app.db.models import ProviderEnum, ServiceAccount, User
 from app.security.crypto import get_cipher
+from app.services.providers import oauth_for
 
 
 class AccountNotLinked(Exception):
@@ -25,7 +24,7 @@ async def link_account(
     provider: ProviderEnum,
     provider_user_id: str,
     display_name: str,
-    tokens: spotify_oauth.TokenSet,
+    tokens: TokenSet,
     current_user_id: str | None,
 ) -> User:
     """Attach (or refresh) a service account. Signs up a new user on first login."""
@@ -100,13 +99,11 @@ async def get_credentials(
 async def _refresh(
     db: AsyncSession, http: httpx.AsyncClient, account: ServiceAccount, refresh_token: str
 ) -> None:
-    settings = get_settings()
-    if account.provider is ProviderEnum.spotify:
-        tokens = await spotify_oauth.refresh(
-            http, settings.spotify_client_id, settings.spotify_client_secret, refresh_token
-        )
-    else:
-        raise AccountNotLinked(account.provider.value)
+    try:
+        provider = oauth_for(account.provider.value)
+    except KeyError as e:
+        raise AccountNotLinked(account.provider.value) from e
+    tokens = await provider.refresh(http, refresh_token)
     cipher = get_cipher()
     account.access_token_enc = cipher.encrypt(tokens.access_token)
     if tokens.refresh_token:

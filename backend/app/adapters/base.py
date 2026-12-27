@@ -7,6 +7,7 @@ imports a concrete adapter; it only sees RawTracks and CanonicalTracks.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Literal, Protocol, runtime_checkable
 
 from app.core.models import CanonicalTrack, Provider, RawTrack
@@ -46,8 +47,26 @@ class TrackRef:
     matched_by: Literal["isrc", "search"]
 
 
+@dataclass(frozen=True, slots=True)
+class TokenSet:
+    """OAuth tokens from any provider. expires_at is already shortened by a safety margin."""
+
+    access_token: str
+    refresh_token: str | None
+    expires_at: datetime
+    scope: str
+
+
 class AdapterError(Exception):
     """Raised for provider failures the API should surface to the user (expired auth, quota)."""
+
+
+class ProviderAuthError(AdapterError):
+    """Access token expired or revoked: refresh it, or ask the user to reconnect."""
+
+
+class ProviderQuotaError(AdapterError):
+    """The provider's API quota for this app is used up; retrying now won't help."""
 
 
 @runtime_checkable

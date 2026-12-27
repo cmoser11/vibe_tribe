@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.api import auth, blend, spotify
+from app.api import auth, blend, services
 from app.config import get_settings
 from app.db.session import init_dev_db
 
@@ -55,12 +55,13 @@ def create_app() -> FastAPI:
             "features": {
                 "apple": settings.feature_apple,
                 "spotify": bool(settings.spotify_client_id),
+                "youtube": bool(settings.google_client_id),
             },
         }
 
     app.include_router(blend.router)
     app.include_router(auth.router)
-    app.include_router(spotify.router)
+    app.include_router(services.router)
     return app
 
 

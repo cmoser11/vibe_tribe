@@ -41,9 +41,8 @@ class Settings(BaseSettings):
     def is_dev(self) -> bool:
         return self.env == "dev"
 
-    @property
-    def spotify_redirect_uri(self) -> str:
-        return f"{self.api_origin}/auth/spotify/callback"
+    def redirect_uri(self, provider: str) -> str:
+        return f"{self.api_origin}/auth/{provider}/callback"
 
     @property
     def fernet_key(self) -> str:
