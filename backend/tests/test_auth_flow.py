@@ -186,7 +186,9 @@ def test_youtube_links_to_the_signed_in_spotify_user() -> None:
         assert pls.status_code == 200 and pls.json()[0]["name"] == "Gym"
         assert respx.calls.last.request.headers["authorization"] == "Bearer g_acc"
 
+        revoke = respx.post("https://oauth2.googleapis.com/revoke").respond(200)
         assert client.delete("/auth/accounts/youtube").status_code == 204
+        assert revoke.called  # Google's grant is revoked, not just forgotten
         assert client.get("/services/youtube/playlists").status_code == 409
 
 

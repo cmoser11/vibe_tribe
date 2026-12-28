@@ -1,6 +1,7 @@
 import base64
 import hashlib
 from functools import lru_cache
+from urllib.parse import urlsplit
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -38,6 +39,19 @@ class Settings(BaseSettings):
     soundcloud_client_id: str = ""
     soundcloud_client_secret: str = ""
 
+    # Abuse protection: per-client request limits (see app/security/ratelimit.py).
+    rate_limit_enabled: bool = True
+    # Behind a proxy, the header holding the real client IP (e.g. "fly-client-ip",
+    # "x-forwarded-for"). Empty means use the socket peer address.
+    client_ip_header: str = ""
+    max_body_bytes: int = 3_000_000  # pasted CSVs are capped at 2 MB
+    # Where people reach you about privacy requests; shown on the privacy page.
+    contact_email: str = ""
+    # Parties (members, contributions, blends) are deleted this long after creation.
+    party_retention_days: int = 90
+    # Parties end automatically this long after creation; lending stops then.
+    party_max_days: int = 14
+
     # Apple Music needs a paid Apple Developer account; off until one exists.
     feature_apple: bool = False
     apple_team_id: str = ""
@@ -72,7 +86,33 @@ class Settings(BaseSettings):
                 raise ValueError("VT_SESSION_SECRET must be set outside dev")
             if not self.token_encryption_key:
                 raise ValueError("VT_TOKEN_ENCRYPTION_KEY must be set outside dev")
+            if len(self.session_secret) < 32:
+                raise ValueError("VT_SESSION_SECRET must be at least 32 characters")
+            problems = production_problems(self)
+            if problems:
+                raise ValueError("; ".join(problems))
         return self
+
+
+def _site(origin: str) -> str:
+    """Registrable-ish domain: the last two labels (good enough for .app/.com/.io)."""
+    host = urlsplit(origin).hostname or ""
+    return ".".join(host.split(".")[-2:])
+
+
+def production_problems(s: Settings) -> list[str]:
+    """Settings that would break or weaken a real deployment."""
+    problems = []
+    for name in ("api_origin", "frontend_origin"):
+        if not getattr(s, name).startswith("https://"):
+            problems.append(f"VT_{name.upper()} must use https outside dev")
+    # The session cookie is SameSite=Lax, so the API must be on the same site as the
+    # app (e.g. app at vibetribe.app, API at api.vibetribe.app).
+    if _site(s.api_origin) != _site(s.frontend_origin):
+        problems.append("VT_API_ORIGIN and VT_FRONTEND_ORIGIN must share a domain")
+    if s.database_url.startswith("sqlite"):
+        problems.append("VT_DATABASE_URL must point at Postgres outside dev")
+    return problems
 
 
 @lru_cache

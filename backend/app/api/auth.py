@@ -6,7 +6,7 @@ import secrets
 from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
 from sqlalchemy import select
 
@@ -15,6 +15,7 @@ from app.api.deps import DB, HTTP, CurrentUser
 from app.config import get_settings
 from app.db.models import ProviderEnum, ServiceAccount
 from app.services.accounts import AccountNotLinked, get_account, link_account
+from app.services.privacy import delete_user, export_user, revoke_provider_access
 from app.services.providers import LinkableProvider, oauth_for
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -143,14 +144,31 @@ async def update_account(
 
 
 @router.delete("/accounts/{provider}", status_code=204)
-async def unlink_account(provider: LinkableProvider, user: CurrentUser, db: DB) -> None:
-    """Forget a service's tokens. Revoke app access fully in that service's settings."""
+async def unlink_account(provider: LinkableProvider, user: CurrentUser, db: DB, http: HTTP) -> None:
+    """Forget a service's tokens, revoking the grant where the service allows it."""
     try:
         account = await get_account(db, user.id, ProviderEnum(provider))
     except AccountNotLinked:
         return
+    await revoke_provider_access(http, account)
     await db.delete(account)
     await db.commit()
+
+
+@router.get("/me/export")
+async def export_my_data(user: CurrentUser, db: DB) -> JSONResponse:
+    """Everything Vibe Tribe holds about you, as a JSON download (tokens excluded)."""
+    return JSONResponse(
+        await export_user(db, user),
+        headers={"content-disposition": 'attachment; filename="vibe-tribe-data.json"'},
+    )
+
+
+@router.delete("/me", status_code=204)
+async def delete_my_account(request: Request, user: CurrentUser, db: DB, http: HTTP) -> None:
+    """Delete your account and data. Parties you host pass to another member."""
+    await delete_user(db, http, user)
+    request.session.clear()
 
 
 @router.post("/logout", status_code=204)

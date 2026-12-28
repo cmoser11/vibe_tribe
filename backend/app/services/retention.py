@@ -19,6 +19,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import CursorResult, delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import get_settings
 from app.db.models import (
     Contribution,
     MasterEntry,
@@ -29,6 +30,7 @@ from app.db.models import (
     ProviderEnum,
 )
 from app.db.session import get_sessionmaker
+from app.services.privacy import expire_parties
 
 SESSION_TTL = timedelta(hours=24)
 SWEEP_EVERY = timedelta(hours=1)
@@ -73,7 +75,16 @@ async def sweep_forever() -> None:
     while True:
         with contextlib.suppress(Exception):
             async with get_sessionmaker()() as db:
+                s = get_settings()
+                ended, deleted = await expire_parties(
+                    db, max_days=s.party_max_days, retention_days=s.party_retention_days
+                )
                 n = await purge_session_data(db)
-                if n:
-                    log.info("retention: removed %d session-only rows", n)
+                if n or ended or deleted:
+                    log.info(
+                        "retention: ended %d parties, deleted %d, removed %d session-only rows",
+                        ended,
+                        deleted,
+                        n,
+                    )
         await asyncio.sleep(SWEEP_EVERY.total_seconds())

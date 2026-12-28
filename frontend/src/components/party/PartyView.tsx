@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useState } from "react";
 
 import { BlendPanel } from "@/components/party/BlendPanel";
 import { JoinForm } from "@/components/party/JoinForm";
@@ -9,8 +10,9 @@ import { ListingCard } from "@/components/party/ListingCard";
 import { MyMusic } from "@/components/party/MyMusic";
 import { ShareCard } from "@/components/party/ShareCard";
 import { useParty } from "@/components/party/useParty";
-import { Badge, Card, providerTone } from "@/components/ui";
-import { PROVIDER_LABEL, type Party } from "@/lib/api/client";
+
+import { Badge, Button, Card, ErrorNote, providerTone } from "@/components/ui";
+import { api, errorMessage, PROVIDER_LABEL, type Party } from "@/lib/api/client";
 
 export function PartyView() {
   const { code } = useParams<{ code: string }>();
@@ -60,6 +62,12 @@ export function PartyView() {
         </div>
       </header>
 
+      {party.status === "ended" && (
+        <p className="rounded-2xl bg-black/[.05] px-5 py-3 text-sm dark:bg-white/[.07]">
+          This party has ended. Nobody&apos;s account is being lent any more, and it&apos;ll be deleted 90 days after
+          it was created.
+        </p>
+      )}
       <NowPlaying party={party} />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
@@ -69,7 +77,8 @@ export function PartyView() {
         </div>
         <div className="space-y-6">
           <ShareCard code={party.code} listeners={party.listeners} connected={connected} />
-          {party.me.is_host && <ListingCard party={party} onChange={refresh} />}
+          {party.me.is_host && party.status !== "ended" && <ListingCard party={party} onChange={refresh} />}
+          {party.me.is_host && party.status !== "ended" && <EndParty code={party.code} onEnded={setParty} />}
           <Card title={`Who's in (${party.members.length})`}>
             <ul className="space-y-3">
               {party.members.map((m) => (
@@ -96,6 +105,36 @@ export function PartyView() {
           </Card>
         </div>
       </div>
+    </div>
+  );
+}
+
+function EndParty({ code, onEnded }: { code: string; onEnded: (p: Party) => void }) {
+  const [sure, setSure] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function end() {
+    const { data, error: err } = await api.POST("/parties/{code}/end", { params: { path: { code } } });
+    if (data) onEnded(data);
+    else setError(errorMessage(err));
+  }
+  return (
+    <div className="text-sm">
+      {sure ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="opacity-80">End for everyone? Lending stops and the player can&apos;t start again.</span>
+          <Button className="bg-red-600 text-white hover:bg-red-700" onClick={end}>
+            End party
+          </Button>
+          <Button variant="ghost" onClick={() => setSure(false)}>
+            Cancel
+          </Button>
+        </div>
+      ) : (
+        <Button variant="ghost" className="px-0 opacity-70" onClick={() => setSure(true)}>
+          End this party…
+        </Button>
+      )}
+      <ErrorNote message={error} />
     </div>
   );
 }

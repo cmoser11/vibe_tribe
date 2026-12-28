@@ -11,6 +11,8 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.api import auth, blend, discover, match, parties, player, services
 from app.config import get_settings
 from app.db.session import init_dev_db
+from app.security.headers import SecurityHeaders
+from app.security.ratelimit import RateLimitMiddleware
 from app.services.retention import sweep_forever
 
 
@@ -39,7 +41,20 @@ def _allowed_origins(frontend_origin: str, is_dev: bool) -> list[str]:
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title="Vibe Tribe API", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(
+        title="Vibe Tribe API",
+        version="0.1.0",
+        lifespan=lifespan,
+        # Interactive docs and the schema are for development (the client is generated
+        # from it); production doesn't advertise its API surface.
+        docs_url="/docs" if settings.is_dev else None,
+        redoc_url=None,
+        openapi_url="/openapi.json" if settings.is_dev else None,
+    )
+    # Starlette runs the last-added middleware first. Rate limiting sits inside CORS so
+    # browsers can read a 429.
+    if settings.rate_limit_enabled:
+        app.add_middleware(RateLimitMiddleware, ip_header=settings.client_ip_header)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=_allowed_origins(settings.frontend_origin, settings.is_dev),
@@ -55,6 +70,10 @@ def create_app() -> FastAPI:
         same_site="lax",
         https_only=not settings.is_dev,
         max_age=60 * 60 * 24 * 30,
+    )
+    # Outermost: every response, including CORS preflights and 429s, gets the headers.
+    app.add_middleware(
+        SecurityHeaders, hsts=not settings.is_dev, max_body_bytes=settings.max_body_bytes
     )
 
     @app.get("/health", tags=["meta"])

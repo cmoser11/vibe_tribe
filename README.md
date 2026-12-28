@@ -135,6 +135,12 @@ accounts. Fuller SoundCloud support would need SoundCloud's written permission.
 People matching scans every profile, which is fine at launch. Add an artist inverted
 index when it grows.
 
+## Deploying
+
+See [LAUNCH.md](LAUNCH.md) for hosting, secrets, provider approvals and the legal
+checklist. Production runs migrations with `alembic upgrade head`; local SQLite still
+creates tables on startup.
+
 ## Checks
 
 ```bash
@@ -150,8 +156,8 @@ cd frontend && npx tsc --noEmit && npm run lint && npm test
 1. ~~Scaffold~~ · 2. ~~Core blend engine~~ · 3. ~~Spotify adapter~~ · 4. ~~YouTube adapter~~ ·
 5. ~~Manual input~~ · 6. ~~Party flow (join codes, QR, live lobby, blend editing, export)~~ ·
 7. ~~Party Player (multi-service playback)~~ · 7b. ~~Audius + Discover (+ SoundCloud discovery)~~ ·
-8. Apple Music (needs Apple Developer account) · 9. Launch prep (privacy, quotas, provider ToS
-review) · 10. ~~Matchmaking (taste profiles, people/party matches, invites)~~
+8. Apple Music (needs Apple Developer account) · 9. ~~Launch prep (privacy, rate limits,
+migrations, deploy; see [LAUNCH.md](LAUNCH.md))~~ · 10. ~~Matchmaking (taste profiles, people/party matches, invites)~~
 
 **Platform caveats:**
 - Spotify playback needs Premium. Apps in dev mode are limited to an allowlist of test users, and public launch requires Spotify's extended-quota approval.

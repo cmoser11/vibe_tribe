@@ -18,6 +18,10 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy app
       - run: uv run pytest -q
+      - name: Migrations apply cleanly and match the models
+        env:
+          VT_DATABASE_URL: sqlite+aiosqlite:///./ci-migrations.db
+        run: uv run alembic upgrade head && uv run alembic check
 
   frontend:
     runs-on: ubuntu-latest

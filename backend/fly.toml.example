@@ -1,0 +1,28 @@
+# Copy to fly.toml and set `app`. Secrets: fly secrets set VT_SESSION_SECRET=... etc.
+app = "vibe-tribe-api"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[deploy]
+  release_command = "alembic upgrade head"
+
+[env]
+  VT_ENV = "prod"
+  VT_API_ORIGIN = "https://api.vibetribe.app"
+  VT_FRONTEND_ORIGIN = "https://vibetribe.app"
+  VT_CLIENT_IP_HEADER = "fly-client-ip"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  # Keep exactly one machine: lobbies, rate limits and the sweeper are in process.
+  auto_stop_machines = "off"
+  min_machines_running = 1
+  max_machines_running = 1
+
+  [[http_service.checks]]
+    path = "/health"
+    interval = "30s"
+    timeout = "5s"

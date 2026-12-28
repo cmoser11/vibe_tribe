@@ -83,7 +83,11 @@ export interface paths {
         get: operations["me_auth_me_get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete My Account
+         * @description Delete your account and data. Parties you host pass to another member.
+         */
+        delete: operations["delete_my_account_auth_me_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -101,13 +105,33 @@ export interface paths {
         post?: never;
         /**
          * Unlink Account
-         * @description Forget a service's tokens. Revoke app access fully in that service's settings.
+         * @description Forget a service's tokens, revoking the grant where the service allows it.
          */
         delete: operations["unlink_account_auth_accounts__provider__delete"];
         options?: never;
         head?: never;
         /** Update Account */
         patch: operations["update_account_auth_accounts__provider__patch"];
+        trace?: never;
+    };
+    "/auth/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export My Data
+         * @description Everything Vibe Tribe holds about you, as a JSON download (tokens excluded).
+         */
+        get: operations["export_my_data_auth_me_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/auth/logout": {
@@ -326,6 +350,26 @@ export interface paths {
         put?: never;
         /** Export Blend */
         post: operations["export_blend_parties__code__blend_export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{code}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End
+         * @description Host: end the party. Lending stops and session-only data is purged.
+         */
+        post: operations["end_parties__code__end_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1582,6 +1626,24 @@ export interface operations {
             };
         };
     };
+    delete_my_account_auth_me_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     unlink_account_auth_accounts__provider__delete: {
         parameters: {
             query?: never;
@@ -1642,6 +1704,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_my_data_auth_me_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };
@@ -2088,6 +2170,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["app__api__parties__ExportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_parties__code__end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyOut"];
                 };
             };
             /** @description Validation Error */

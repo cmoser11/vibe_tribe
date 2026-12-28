@@ -16,6 +16,7 @@ from app.db.models import (
     MasterPlaylist,
     Party,
     PartyMember,
+    PartyStatus,
     ProviderEnum,
     ServiceAccount,
     User,
@@ -131,6 +132,11 @@ def require_host(party: Party, user_id: str | None) -> PartyMember:
     return m
 
 
+def require_open(party: Party) -> None:
+    if party.status is PartyStatus.ended:
+        raise PartyError(409, "This party has ended")
+
+
 async def create_party(db: AsyncSession, host: User, name: str) -> Party:
     for _ in range(10):
         code = new_join_code()
@@ -149,6 +155,7 @@ async def create_party(db: AsyncSession, host: User, name: str) -> Party:
 async def join_party(db: AsyncSession, party: Party, user: User) -> PartyMember:
     if (existing := member_of(party, user.id)) is not None:
         return existing
+    require_open(party)
     if len(party.members) >= MAX_MEMBERS:
         raise PartyError(409, f"Parties are limited to {MAX_MEMBERS} people")
     member = PartyMember(party_id=party.id, user_id=user.id, display_name=user.display_name)

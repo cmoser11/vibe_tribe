@@ -9,6 +9,7 @@ PUT    /parties/{code}/me                    choose which services you lend for 
 POST   /parties/{code}/blend                 host: generate the master playlist
 PATCH  /parties/{code}/blend                 host: reorder / veto
 POST   /parties/{code}/blend/export          save the blend to your own service
+POST   /parties/{code}/end                   host: end the party (lending stops)
 WS     /parties/{code}/ws                    "party_updated" pings for live lobbies
 """
 
@@ -44,10 +45,13 @@ from app.services.parties import (
     remove_contribution,
     require_host,
     require_member,
+    require_open,
     set_lent_providers,
 )
 from app.services.party_blend import edit_blend, generate_blend, open_providers
+from app.services.privacy import end_party
 from app.services.providers import LinkableProvider, adapter_for
+from app.services.retention import purge_session_data
 
 router = APIRouter(prefix="/parties", tags=["parties"])
 
@@ -306,6 +310,7 @@ async def contribute(
     try:
         party = await load_party(db, code)
         member = require_member(party, user.id if user else None)
+        require_open(party)
     except PartyError as e:
         raise _http_error(e) from e
     assert user is not None
@@ -419,6 +424,7 @@ async def update_me(code: str, body: MePatch, db: DB, user: MaybeUser) -> PartyO
     try:
         party = await load_party(db, code)
         member = require_member(party, user.id if user else None)
+        require_open(party)
         accounts = await accounts_by_user(db, [member.user_id])
         linked = {a.provider.value for a in accounts[member.user_id]}
         await set_lent_providers(db, member, list(body.lent_providers), linked)
@@ -458,6 +464,7 @@ async def make_blend(
     try:
         party = await load_party(db, code)
         require_host(party, user.id if user else None)
+        require_open(party)
         _, stats = await generate_blend(
             db,
             http,
@@ -561,6 +568,20 @@ async def export_blend(code: str, body: ExportIn, db: DB, http: HTTP, user: Mayb
 
 
 # --- realtime -----------------------------------------------------------------------
+
+
+@router.post("/{code}/end")
+async def end(code: str, db: DB, user: MaybeUser) -> PartyOut:
+    """Host: end the party. Lending stops and session-only data is purged."""
+    try:
+        party = await load_party(db, code)
+        require_host(party, user.id if user else None)
+    except PartyError as e:
+        raise _http_error(e) from e
+    await end_party(db, party)
+    await purge_session_data(db)
+    await _notify(code)
+    return await _party_out(db, await load_party(db, code), user)
 
 
 @router.websocket("/{code}/ws")
