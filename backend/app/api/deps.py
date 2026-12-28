@@ -27,3 +27,11 @@ async def current_user(request: Request, db: DB) -> User:
 
 
 CurrentUser = Annotated[User, Depends(current_user)]
+
+
+async def optional_user(request: Request, db: DB) -> User | None:
+    user_id = request.session.get("user_id")
+    return await db.get(User, user_id) if user_id else None
+
+
+MaybeUser = Annotated[User | None, Depends(optional_user)]

@@ -195,6 +195,143 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/parties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create */
+        post: operations["create_parties_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get */
+        get: operations["get_parties__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{code}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join */
+        post: operations["join_parties__code__join_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{code}/contributions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Contribute */
+        post: operations["contribute_parties__code__contributions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{code}/contributions/{contribution_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Uncontribute */
+        delete: operations["uncontribute_parties__code__contributions__contribution_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{code}/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Me */
+        put: operations["update_me_parties__code__me_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{code}/blend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make Blend */
+        post: operations["make_blend_parties__code__blend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Blend */
+        patch: operations["patch_blend_parties__code__blend_patch"];
+        trace?: never;
+    };
+    "/parties/{code}/blend/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Export Blend */
+        post: operations["export_blend_parties__code__blend_export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -212,6 +349,47 @@ export interface components {
         AccountPatch: {
             /** Has Premium */
             has_premium: boolean;
+        };
+        /** BlendIn */
+        BlendIn: {
+            /**
+             * Length
+             * @default 40
+             */
+            length?: number;
+            /**
+             * Misery Weight
+             * @default 0.5
+             */
+            misery_weight?: number;
+            /**
+             * Require Playable
+             * @default true
+             */
+            require_playable?: boolean;
+        };
+        /** BlendOut */
+        BlendOut: {
+            /** Id */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Length */
+            length: number;
+            /** Entries */
+            entries: components["schemas"]["app__api__parties__EntryOut"][];
+        };
+        /** BlendPatch */
+        BlendPatch: {
+            /** Order */
+            order?: string[] | null;
+            /** Veto */
+            veto?: {
+                [key: string]: boolean;
+            } | null;
         };
         /** BlendRequest */
         BlendRequest: {
@@ -241,7 +419,7 @@ export interface components {
         /** BlendResponse */
         BlendResponse: {
             /** Entries */
-            entries: components["schemas"]["EntryOut"][];
+            entries: components["schemas"]["app__api__blend__EntryOut"][];
             /** Member Counts */
             member_counts: {
                 [key: string]: number;
@@ -255,59 +433,83 @@ export interface components {
                 [key: string]: string[];
             };
         };
-        /** EntryOut */
-        EntryOut: {
-            /** Position */
-            position: number;
-            /** Track Id */
-            track_id: string;
-            /** Title */
-            title: string;
-            /** Artists */
-            artists: string[];
-            /** Score */
-            score: number;
-            /** Owners */
-            owners: string[];
-            /** Provider */
-            provider: ("spotify" | "youtube" | "apple" | "manual") | null;
-            /** Provider Track Id */
-            provider_track_id: string | null;
-            /** Lender Id */
-            lender_id: string | null;
-            /** Reason */
-            reason: string;
+        /** BlendResultOut */
+        BlendResultOut: {
+            party: components["schemas"]["PartyOut"];
+            stats: components["schemas"]["BlendStatsOut"];
         };
-        /** ExportIn */
-        ExportIn: {
+        /** BlendStatsOut */
+        BlendStatsOut: {
+            /** Resolved */
+            resolved: number;
+            /** Resolve Failed */
+            resolve_failed: number;
+            /** Unplayable Dropped */
+            unplayable_dropped: number;
+            /** Quota Hit */
+            quota_hit: string[];
+        };
+        /** ContributeIn */
+        ContributeIn: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "library" | "playlist" | "manual";
+            /** Provider */
+            provider?: ("spotify" | "youtube") | null;
+            /** Playlist Id */
+            playlist_id?: string | null;
+            /** Playlist Name */
+            playlist_name?: string | null;
+            /** Text */
+            text?: string | null;
+            /** Csv */
+            csv?: string | null;
+        };
+        /** ContributeOut */
+        ContributeOut: {
+            contribution: components["schemas"]["ContributionOut"];
+            /** Rejected Lines */
+            rejected_lines: string[];
+        };
+        /** ContributionOut */
+        ContributionOut: {
+            /** Id */
+            id: string;
+            /** Source */
+            source: string;
+            /** Provider */
+            provider: string;
+            /** Label */
+            label: string;
+            /** Track Count */
+            track_count: number;
+        };
+        /** CreateIn */
+        CreateIn: {
             /**
              * Name
-             * @default Vibe Tribe blend
+             * @default Party
              */
             name?: string;
-            /** Track Ids */
-            track_ids: string[];
-        };
-        /** ExportOut */
-        ExportOut: {
-            /** Playlist Id */
-            playlist_id: string;
-            /** Url */
-            url: string;
+            /** Display Name */
+            display_name?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
-        /** MeOut */
-        MeOut: {
-            /** Id */
-            id: string;
+        /** JoinIn */
+        JoinIn: {
             /** Display Name */
-            display_name: string;
-            /** Accounts */
-            accounts: components["schemas"]["AccountOut"][];
+            display_name?: string | null;
+        };
+        /** MePatch */
+        MePatch: {
+            /** Lent Providers */
+            lent_providers: ("spotify" | "youtube")[];
         };
         /** MemberIn */
         MemberIn: {
@@ -338,6 +540,46 @@ export interface components {
              * @default []
              */
             premium_providers?: ("spotify" | "youtube" | "apple")[];
+        };
+        /** MemberOut */
+        MemberOut: {
+            /** Id */
+            id: string;
+            /** Display Name */
+            display_name: string;
+            /** Is Host */
+            is_host: boolean;
+            /** Is Guest */
+            is_guest: boolean;
+            /** Linked Providers */
+            linked_providers: string[];
+            /** Lent Providers */
+            lent_providers: string[];
+            /** Premium Providers */
+            premium_providers: string[];
+            /** Contributions */
+            contributions: components["schemas"]["ContributionOut"][];
+            /** Track Count */
+            track_count: number;
+        };
+        /** PartyOut */
+        PartyOut: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Host Member Id */
+            host_member_id: string;
+            me: components["schemas"]["app__api__parties__MeOut"] | null;
+            /** Members */
+            members: components["schemas"]["MemberOut"][];
+            blend: components["schemas"]["BlendOut"] | null;
+            /** Listeners */
+            listeners: number;
         };
         /** PlaylistOut */
         PlaylistOut: {
@@ -388,6 +630,114 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** MeOut */
+        app__api__auth__MeOut: {
+            /** Id */
+            id: string;
+            /** Display Name */
+            display_name: string;
+            /** Accounts */
+            accounts: components["schemas"]["AccountOut"][];
+        };
+        /** EntryOut */
+        app__api__blend__EntryOut: {
+            /** Position */
+            position: number;
+            /** Track Id */
+            track_id: string;
+            /** Title */
+            title: string;
+            /** Artists */
+            artists: string[];
+            /** Score */
+            score: number;
+            /** Owners */
+            owners: string[];
+            /** Provider */
+            provider: ("spotify" | "youtube" | "apple" | "manual") | null;
+            /** Provider Track Id */
+            provider_track_id: string | null;
+            /** Lender Id */
+            lender_id: string | null;
+            /** Reason */
+            reason: string;
+        };
+        /** EntryOut */
+        app__api__parties__EntryOut: {
+            /** Id */
+            id: string;
+            /** Position */
+            position: number;
+            /** Title */
+            title: string;
+            /** Artists */
+            artists: string[];
+            /** Duration Ms */
+            duration_ms: number | null;
+            /** Owners */
+            owners: string[];
+            /** Provider */
+            provider: string | null;
+            /** Provider Track Id */
+            provider_track_id: string | null;
+            /** Lender Member Id */
+            lender_member_id: string | null;
+            /** Alternates */
+            alternates: {
+                [key: string]: string;
+            };
+            /** Score */
+            score: number;
+            /** Reason */
+            reason: string;
+            /** Vetoed */
+            vetoed: boolean;
+        };
+        /** ExportIn */
+        app__api__parties__ExportIn: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "spotify" | "youtube";
+            /** Name */
+            name?: string | null;
+        };
+        /** ExportOut */
+        app__api__parties__ExportOut: {
+            /** Playlist Id */
+            playlist_id: string;
+            /** Url */
+            url: string;
+            /** Exported */
+            exported: number;
+            /** Skipped */
+            skipped: number;
+        };
+        /** MeOut */
+        app__api__parties__MeOut: {
+            /** Member Id */
+            member_id: string;
+            /** Is Host */
+            is_host: boolean;
+        };
+        /** ExportIn */
+        app__api__services__ExportIn: {
+            /**
+             * Name
+             * @default Vibe Tribe blend
+             */
+            name?: string;
+            /** Track Ids */
+            track_ids: string[];
+        };
+        /** ExportOut */
+        app__api__services__ExportOut: {
+            /** Playlist Id */
+            playlist_id: string;
+            /** Url */
+            url: string;
         };
     };
     responses: never;
@@ -536,7 +886,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MeOut"];
+                    "application/json": components["schemas"]["app__api__auth__MeOut"];
                 };
             };
         };
@@ -732,7 +1082,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ExportIn"];
+                "application/json": components["schemas"]["app__api__services__ExportIn"];
             };
         };
         responses: {
@@ -742,7 +1092,311 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ExportOut"];
+                    "application/json": components["schemas"]["app__api__services__ExportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_parties_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_parties__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    join_parties__code__join_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    contribute_parties__code__contributions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContributeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContributeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    uncontribute_parties__code__contributions__contribution_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                contribution_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_me_parties__code__me_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_blend_parties__code__blend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlendIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlendResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_blend_parties__code__blend_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlendPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_blend_parties__code__blend_export_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__api__parties__ExportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__api__parties__ExportOut"];
                 };
             };
             /** @description Validation Error */

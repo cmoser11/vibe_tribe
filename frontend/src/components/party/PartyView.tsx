@@ -1,0 +1,81 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+
+import { BlendPanel } from "@/components/party/BlendPanel";
+import { JoinForm } from "@/components/party/JoinForm";
+import { MyMusic } from "@/components/party/MyMusic";
+import { ShareCard } from "@/components/party/ShareCard";
+import { useParty } from "@/components/party/useParty";
+import { Badge, Card, providerTone } from "@/components/ui";
+import { PROVIDER_LABEL } from "@/lib/api/client";
+
+export function PartyView() {
+  const { code } = useParams<{ code: string }>();
+  const { party, setParty, error, connected, refresh } = useParty(code.toUpperCase());
+
+  if (error && !party) {
+    return (
+      <div className="mx-auto max-w-md py-16 text-center">
+        <p className="text-lg font-medium">{error}</p>
+        <Link href="/" className="mt-4 inline-block text-sm underline">
+          Back home
+        </Link>
+      </div>
+    );
+  }
+  if (!party) return <p className="py-16 text-center text-sm opacity-60">Loading party…</p>;
+  if (!party.me) return <JoinForm party={party} onJoined={setParty} />;
+
+  const me = party.members.find((m) => m.id === party.me?.member_id);
+  if (!me) return null;
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <Link href="/" className="text-sm opacity-60 hover:opacity-100">
+            Vibe Tribe
+          </Link>
+          <h1 className="text-3xl font-semibold tracking-tight">{party.name}</h1>
+        </div>
+        {party.me.is_host && <Badge tone="accent">You&apos;re hosting</Badge>}
+      </header>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+        <div className="space-y-6">
+          <MyMusic party={party} me={me} onChange={refresh} />
+          <BlendPanel party={party} me={me} onParty={setParty} />
+        </div>
+        <div className="space-y-6">
+          <ShareCard code={party.code} listeners={party.listeners} connected={connected} />
+          <Card title={`Who's in (${party.members.length})`}>
+            <ul className="space-y-3">
+              {party.members.map((m) => (
+                <li key={m.id} className="text-sm">
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium">{m.display_name}</span>
+                    {m.is_host && <Badge tone="accent">host</Badge>}
+                    {m.id === me.id && <span className="text-xs opacity-50">you</span>}
+                    <span className="ml-auto text-xs tabular-nums opacity-60">{m.track_count} songs</span>
+                  </div>
+                  {m.lent_providers.length > 0 && (
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {m.lent_providers.map((p) => (
+                        <Badge key={p} tone={providerTone(p)}>
+                          plays via {PROVIDER_LABEL[p]}
+                          {m.premium_providers.includes(p) ? " Premium" : ""}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.api import auth, blend, services
+from app.api import auth, blend, parties, services
 from app.config import get_settings
 from app.db.session import init_dev_db
 
@@ -62,6 +62,7 @@ def create_app() -> FastAPI:
     app.include_router(blend.router)
     app.include_router(auth.router)
     app.include_router(services.router)
+    app.include_router(parties.router)
     return app
 
 

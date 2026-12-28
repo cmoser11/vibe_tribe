@@ -99,3 +99,19 @@ def test_empty_and_single_member() -> None:
     assert len(solo.entries) == 3
     assert all(e.lender_id is None or e.lender_id == "cam" for e in solo.entries)
     _ = BEA  # fixture import kept for clarity
+
+
+def test_extra_refs_make_resolved_tracks_playable() -> None:
+    # "Kyoto" is only on bea's YouTube. If only alex (Spotify) lends, it's unplayable...
+    bea_taste_only = MemberInput(BEA.member_id, BEA.tracks)  # lends nothing
+    first = blend([ALEX, bea_taste_only], BlendConfig(length=100))
+    assert "Kyoto" not in titles(first)
+
+    # ...until cross-service matching finds its Spotify id.
+    preview = blend([ALEX, bea_taste_only], BlendConfig(length=100, require_playable=False))
+    kyoto_id = next(e.track.id for e in preview.entries if e.track.title == "Kyoto")
+    second = blend(
+        [ALEX, bea_taste_only], BlendConfig(length=100), extra_refs={kyoto_id: {"spotify": "sp_k"}}
+    )
+    kyoto = next(e for e in second.entries if e.track.title == "Kyoto")
+    assert (kyoto.provider, kyoto.provider_track_id, kyoto.lender_id) == ("spotify", "sp_k", "alex")

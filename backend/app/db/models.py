@@ -58,6 +58,8 @@ class User(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
     display_name: Mapped[str] = mapped_column(String(100))
     email: Mapped[str | None] = mapped_column(String(320), unique=True)
+    # Guests join parties with just a name and pasted songs; they can link services later.
+    is_guest: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     accounts: Mapped[list[ServiceAccount]] = relationship(back_populates="user")
@@ -114,14 +116,16 @@ class TrackRef(Base):
 class Party(Base):
     __tablename__ = "parties"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
-    join_code: Mapped[str] = mapped_column(String(8), unique=True, index=True)
+    join_code: Mapped[str] = mapped_column(String(8), unique=True, index=True)  # e.g. "K7QH2M"
     name: Mapped[str] = mapped_column(String(120))
     host_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
     status: Mapped[PartyStatus] = mapped_column(Enum(PartyStatus), default=PartyStatus.lobby)
     settings: Mapped[dict[str, object]] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
-    members: Mapped[list[PartyMember]] = relationship(back_populates="party")
+    members: Mapped[list[PartyMember]] = relationship(
+        back_populates="party", order_by="PartyMember.joined_at"
+    )
 
 
 class PartyMember(Base):
@@ -130,15 +134,16 @@ class PartyMember(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
     party_id: Mapped[str] = mapped_column(ForeignKey("parties.id", ondelete="CASCADE"))
-    # Null for guests who joined with just a name + manual paste.
-    user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
     display_name: Mapped[str] = mapped_column(String(100))
     # Providers this member lets the party play through (their account, their subscription).
     lent_providers: Mapped[list[str]] = mapped_column(JSON, default=list)
     joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     party: Mapped[Party] = relationship(back_populates="members")
-    contributions: Mapped[list[Contribution]] = relationship(back_populates="member")
+    contributions: Mapped[list[Contribution]] = relationship(
+        back_populates="member", order_by="Contribution.created_at"
+    )
 
 
 class Contribution(Base):
@@ -148,7 +153,10 @@ class Contribution(Base):
     source: Mapped[ContributionSource] = mapped_column(Enum(ContributionSource))
     provider: Mapped[ProviderEnum] = mapped_column(Enum(ProviderEnum))
     source_ref: Mapped[str | None] = mapped_column(String(255))  # playlist id, if any
-    track_ids: Mapped[list[str]] = mapped_column(JSON, default=list)  # canonical ids
+    label: Mapped[str] = mapped_column(String(200))  # "Liked songs", playlist name, ...
+    # RawTrack dicts as fetched. Blends re-run normalisation over these each time, so
+    # improvements to matching apply to existing parties too.
+    tracks: Mapped[list[dict[str, object]]] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     member: Mapped[PartyMember] = relationship(back_populates="contributions")
@@ -173,10 +181,16 @@ class MasterEntry(Base):
         ForeignKey("master_playlists.id", ondelete="CASCADE"), index=True
     )
     position: Mapped[int] = mapped_column(Integer)
-    canonical_id: Mapped[str] = mapped_column(ForeignKey("canonical_tracks.id"))
+    canonical_id: Mapped[str] = mapped_column(String(16))
+    title: Mapped[str] = mapped_column(String(500))
+    artists: Mapped[list[str]] = mapped_column(JSON)
+    duration_ms: Mapped[int | None] = mapped_column(Integer)
+    owner_member_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
+    # Every lent-provider ref for this song, so the player can fall back: {"youtube": "abc"}
+    alternates: Mapped[dict[str, str]] = mapped_column(JSON, default=dict)
     provider: Mapped[ProviderEnum | None] = mapped_column(Enum(ProviderEnum))
     provider_track_id: Mapped[str | None] = mapped_column(String(255))
-    lender_member_id: Mapped[str | None] = mapped_column(ForeignKey("party_members.id"))
+    lender_member_id: Mapped[str | None] = mapped_column(String(36))
     score: Mapped[float] = mapped_column(Float)
     reason: Mapped[str] = mapped_column(String(200))
     vetoed: Mapped[bool] = mapped_column(Boolean, default=False)

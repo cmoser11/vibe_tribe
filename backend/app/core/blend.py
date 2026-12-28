@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import math
 from collections import Counter, defaultdict
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from app.core.models import (
@@ -170,13 +171,24 @@ def _assign_provider(
     return prov, cand.track.refs[prov], lender
 
 
-def blend(members: list[MemberInput], cfg: BlendConfig | None = None) -> BlendResult:
+def blend(
+    members: list[MemberInput],
+    cfg: BlendConfig | None = None,
+    extra_refs: Mapping[str, Mapping[Provider, str]] | None = None,
+) -> BlendResult:
+    """extra_refs: canonical id -> {provider: provider track id} found by cross-service
+    matching (e.g. the Spotify id for a song a guest only had on YouTube). Canonical ids
+    are deterministic for the same input, so ids from an earlier pass line up."""
     cfg = cfg or BlendConfig()
     if not members:
         return BlendResult((), {}, 0, 0)
 
     index = TrackIndex()
     profiles = build_profiles(members, index)
+    for cid, refs in (extra_refs or {}).items():
+        if (track := index.tracks.get(cid)) is not None:
+            for prov, pid in refs.items():
+                track.refs.setdefault(prov, pid)
     member_ids = [m.member_id for m in members]
 
     lenders: dict[Provider, list[str]] = defaultdict(list)

@@ -32,8 +32,11 @@ cd backend && uv sync && uv run uvicorn app.main:app --reload --port 8000
 cd frontend && npm install && npm run dev
 ```
 
-Open http://localhost:3000 for the **Blend Lab**: paste each guest's songs and blend.
-If the API runs on a port other than 8000, set `NEXT_PUBLIC_API_URL` in `frontend/.env.local`.
+Open **http://127.0.0.1:3000** (not `localhost`: the session cookie and Spotify's redirect
+rules both need `127.0.0.1`). Host a party, share the code or QR, and have everyone add music:
+connect Spotify/YouTube, pick playlists, or paste songs. The host generates and edits the blend.
+`/lab` is a no-login playground for the blend engine. If the API runs on a port other than 8000,
+set `NEXT_PUBLIC_API_URL` in `frontend/.env.local`.
 
 ## Connect Spotify (local dev)
 
@@ -71,8 +74,8 @@ cd frontend && npx tsc --noEmit && npm run lint
 
 ## Roadmap
 
-1. ~~Scaffold~~ · 2. ~~Core blend engine~~ · 3. Spotify adapter · 4. YouTube adapter ·
-5. Manual input UI (parser done) · 6. Party flow (join codes, lobby, realtime) ·
+1. ~~Scaffold~~ · 2. ~~Core blend engine~~ · 3. ~~Spotify adapter~~ · 4. ~~YouTube adapter~~ ·
+5. ~~Manual input~~ · 6. ~~Party flow (join codes, QR, live lobby, blend editing, export)~~ ·
 7. Party Player (multi-service playback) · 8. Apple Music (needs Apple Developer account) ·
 9. Launch prep (privacy, quotas, provider ToS review)
 
