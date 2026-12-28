@@ -30,12 +30,23 @@ class Settings(BaseSettings):
     google_client_id: str = ""
     google_client_secret: str = ""
     lastfm_api_key: str = ""
+    # Audius: open API, no key needed for public data; requests name the app.
+    feature_audius: bool = True
+    audius_app_name: str = "vibetribe"
+    # SoundCloud: discovery only (its API terms forbid mixing it with other services
+    # or storing its content). Off until credentials exist (needs an Artist Pro account).
+    soundcloud_client_id: str = ""
+    soundcloud_client_secret: str = ""
 
     # Apple Music needs a paid Apple Developer account; off until one exists.
     feature_apple: bool = False
     apple_team_id: str = ""
     apple_key_id: str = ""
     apple_private_key: str = ""
+
+    @property
+    def feature_soundcloud(self) -> bool:
+        return bool(self.soundcloud_client_id and self.soundcloud_client_secret)
 
     @property
     def is_dev(self) -> bool:

@@ -14,5 +14,7 @@ os.environ.update(
         "VT_GOOGLE_CLIENT_SECRET": "test-google-secret",
         "VT_API_ORIGIN": "http://127.0.0.1:8000",
         "VT_FRONTEND_ORIGIN": "http://127.0.0.1:3000",
+        # Tests that need Audius turn it on and mock its API.
+        "VT_FEATURE_AUDIUS": "false",
     }
 )

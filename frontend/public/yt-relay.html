@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Vibe Tribe YouTube relay</title>
+    <!--
+      Dev only. YouTube refuses embeds on raw-IP origins like http://127.0.0.1:3000 (which
+      local dev must use because Spotify only accepts 127.0.0.1 redirect URIs). The player
+      page loads this file from http://localhost instead and drives it with postMessage.
+      See src/player/youtubeEngine.ts.
+    -->
+    <style>
+      html, body, #p { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+    </style>
+  </head>
+  <body>
+    <div id="p"></div>
+    <script>
+      (function () {
+        var ALLOWED = /^http:\/\/(127\.0\.0\.1|\[::1\]|localhost)(:\d+)?$/;
+        var parentOrigin = null;
+        var player = null;
+        var ready = false;
+
+        function send(msg) {
+          if (!parentOrigin) return;
+          msg.vt = "yt";
+          window.parent.postMessage(msg, parentOrigin);
+        }
+
+        window.addEventListener("message", function (e) {
+          if (e.source !== window.parent || !ALLOWED.test(e.origin)) return;
+          var d = e.data;
+          if (!d || d.vt !== "yt") return;
+          parentOrigin = e.origin;
+          if (d.cmd === "hello") {
+            if (ready) send({ ev: "ready" });
+            return;
+          }
+          if (!ready) return;
+          if (d.cmd === "load") player.loadVideoById(String(d.arg));
+          else if (d.cmd === "play") player.playVideo();
+          else if (d.cmd === "pause") player.pauseVideo();
+          else if (d.cmd === "seek") player.seekTo(Number(d.arg), true);
+          else if (d.cmd === "volume") player.setVolume(Number(d.arg));
+        });
+
+        window.onYouTubeIframeAPIReady = function () {
+          player = new YT.Player("p", {
+            width: "100%",
+            height: "100%",
+            playerVars: { playsinline: 1, controls: 0, rel: 0, modestbranding: 1, disablekb: 1 },
+            events: {
+              onReady: function () {
+                ready = true;
+                send({ ev: "ready" });
+              },
+              onStateChange: function (e) {
+                send({ ev: "state", data: e.data });
+              },
+              onError: function (e) {
+                send({ ev: "error", data: e.data });
+              },
+              onAutoplayBlocked: function () {
+                send({ ev: "autoplay" });
+              },
+            },
+          });
+          setInterval(function () {
+            if (!ready) return;
+            send({ ev: "time", pos: player.getCurrentTime(), dur: player.getDuration(), state: player.getPlayerState() });
+          }, 1000);
+        };
+
+        var s = document.createElement("script");
+        s.src = "https://www.youtube.com/iframe_api";
+        document.head.appendChild(s);
+      })();
+    </script>
+  </body>
+</html>

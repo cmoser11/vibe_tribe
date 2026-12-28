@@ -9,7 +9,7 @@ import { MyMusic } from "@/components/party/MyMusic";
 import { ShareCard } from "@/components/party/ShareCard";
 import { useParty } from "@/components/party/useParty";
 import { Badge, Card, providerTone } from "@/components/ui";
-import { PROVIDER_LABEL } from "@/lib/api/client";
+import { PROVIDER_LABEL, type Party } from "@/lib/api/client";
 
 export function PartyView() {
   const { code } = useParams<{ code: string }>();
@@ -40,8 +40,26 @@ export function PartyView() {
           </Link>
           <h1 className="text-3xl font-semibold tracking-tight">{party.name}</h1>
         </div>
-        {party.me.is_host && <Badge tone="accent">You&apos;re hosting</Badge>}
+        <div className="flex items-center gap-3">
+          {party.me.is_host && <Badge tone="accent">You&apos;re hosting</Badge>}
+          <Link
+            href={`/party/${party.code}/discover`}
+            className="rounded-full border border-black/15 px-4 py-2 text-sm font-medium hover:bg-black/[.04] dark:border-white/20 dark:hover:bg-white/[.06]"
+          >
+            Discover
+          </Link>
+          {party.me.is_host && party.blend && (
+            <Link
+              href={`/party/${party.code}/play`}
+              className="rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background hover:opacity-90"
+            >
+              Open the player
+            </Link>
+          )}
+        </div>
       </header>
+
+      <NowPlaying party={party} />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-6">
@@ -76,6 +94,27 @@ export function PartyView() {
           </Card>
         </div>
       </div>
+    </div>
+  );
+}
+
+function NowPlaying({ party }: { party: Party }) {
+  const np = party.now_playing;
+  if (!np?.entry_id || np.status === "stopped") return null;
+  const entry = party.blend?.entries.find((e) => e.id === np.entry_id);
+  if (!entry) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-violet-500/10 px-5 py-3">
+      <span className="text-xs font-semibold uppercase tracking-wide text-violet-700 dark:text-violet-300">
+        {np.status === "paused" ? "Paused" : "Now playing"}
+      </span>
+      <span className="font-medium">{entry.title}</span>
+      <span className="text-sm opacity-60">{entry.artists.join(", ")}</span>
+      {np.provider && (
+        <span className="ml-auto">
+          <Badge tone={providerTone(np.provider)}>via {PROVIDER_LABEL[np.provider] ?? np.provider}</Badge>
+        </span>
+      )}
     </div>
   );
 }

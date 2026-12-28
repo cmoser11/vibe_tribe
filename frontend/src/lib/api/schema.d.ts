@@ -332,6 +332,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/parties/{code}/player": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Player State */
+        get: operations["player_state_parties__code__player_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{code}/player/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Spotify Token */
+        post: operations["spotify_token_parties__code__player_token_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{code}/player/now-playing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Report Now Playing */
+        put: operations["report_now_playing_parties__code__player_now_playing_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{code}/player/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Issue
+         * @description The SDK said this lender can't play (no Premium) or their token is bad.
+         */
+        post: operations["report_issue_parties__code__player_issue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/audius/users/{handle}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audius User */
+        get: operations["audius_user_audius_users__handle__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{code}/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Party Discover */
+        get: operations["party_discover_parties__code__discover_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{code}/discover/add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Discovery */
+        post: operations["add_discovery_parties__code__discover_add_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -349,6 +471,44 @@ export interface components {
         AccountPatch: {
             /** Has Premium */
             has_premium: boolean;
+        };
+        /** AddIn */
+        AddIn: {
+            /** Track Id */
+            track_id: string;
+        };
+        /** AddOut */
+        AddOut: {
+            /** Title */
+            title: string;
+            /** Track Count */
+            track_count: number;
+        };
+        /** AudiusPlaylistOut */
+        AudiusPlaylistOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Track Count */
+            track_count: number;
+            /** Image Url */
+            image_url: string | null;
+        };
+        /** AudiusUserOut */
+        AudiusUserOut: {
+            /** Id */
+            id: string;
+            /** Handle */
+            handle: string;
+            /** Name */
+            name: string;
+            /** Track Count */
+            track_count: number;
+            /** Profile Url */
+            profile_url: string;
+            /** Playlists */
+            playlists: components["schemas"]["AudiusPlaylistOut"][];
         };
         /** BlendIn */
         BlendIn: {
@@ -457,7 +617,11 @@ export interface components {
              */
             source: "library" | "playlist" | "manual";
             /** Provider */
-            provider?: ("spotify" | "youtube") | null;
+            provider?: ("spotify" | "youtube") | "audius" | null;
+            /** Audius User Id */
+            audius_user_id?: string | null;
+            /** Audius Handle */
+            audius_handle?: string | null;
             /** Playlist Id */
             playlist_id?: string | null;
             /** Playlist Name */
@@ -496,15 +660,57 @@ export interface components {
             /** Display Name */
             display_name?: string | null;
         };
+        /** DiscoverOut */
+        DiscoverOut: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "audius" | "soundcloud";
+            /** Seed Artists */
+            seed_artists: string[];
+            /** Seed Tags */
+            seed_tags: string[];
+            /** Suggestions */
+            suggestions: components["schemas"]["SuggestionOut"][];
+            /** Note */
+            note: string | null;
+            /** Audius App Name */
+            audius_app_name: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** IssueIn */
+        IssueIn: {
+            /** Member Id */
+            member_id: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "spotify" | "youtube";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "account_error" | "auth_error";
+        };
         /** JoinIn */
         JoinIn: {
             /** Display Name */
             display_name?: string | null;
+        };
+        /** Lender */
+        Lender: {
+            /** Member Id */
+            member_id: string;
+            /** Display Name */
+            display_name: string;
+            /** Premium */
+            premium: boolean;
         };
         /** MePatch */
         MePatch: {
@@ -562,6 +768,54 @@ export interface components {
             /** Track Count */
             track_count: number;
         };
+        /** NowPlaying */
+        NowPlaying: {
+            /** Entry Id */
+            entry_id: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "playing" | "paused" | "stopped";
+            /** Provider */
+            provider?: string | null;
+            /**
+             * Position Ms
+             * @default 0
+             */
+            position_ms?: number;
+            /**
+             * Updated At
+             * @default 0
+             */
+            updated_at?: number;
+        };
+        /** NowPlayingIn */
+        NowPlayingIn: {
+            /** Entry Id */
+            entry_id: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "playing" | "paused" | "stopped";
+            /** Provider */
+            provider?: ("spotify" | "youtube" | "audius") | null;
+            /**
+             * Position Ms
+             * @default 0
+             */
+            position_ms?: number;
+        };
+        /** NowPlayingOut */
+        NowPlayingOut: {
+            /** Entry Id */
+            entry_id: string | null;
+            /** Status */
+            status: string;
+            /** Provider */
+            provider?: string | null;
+        };
         /** PartyOut */
         PartyOut: {
             /** Id */
@@ -580,6 +834,26 @@ export interface components {
             blend: components["schemas"]["BlendOut"] | null;
             /** Listeners */
             listeners: number;
+            /**
+             * Open Providers
+             * @default []
+             */
+            open_providers?: string[];
+            now_playing?: components["schemas"]["NowPlayingOut"] | null;
+        };
+        /** PlayerOut */
+        PlayerOut: {
+            /** Party Name */
+            party_name: string;
+            /** Queue */
+            queue: components["schemas"]["QueueItem"][];
+            /** Spotify Lenders */
+            spotify_lenders: components["schemas"]["Lender"][];
+            /** Youtube Available */
+            youtube_available: boolean;
+            /** Audius App Name */
+            audius_app_name: string | null;
+            now_playing: components["schemas"]["NowPlaying"] | null;
         };
         /** PlaylistOut */
         PlaylistOut: {
@@ -593,6 +867,74 @@ export interface components {
             image_url: string | null;
             /** Owner */
             owner: string | null;
+        };
+        /** QueueItem */
+        QueueItem: {
+            /** Entry Id */
+            entry_id: string;
+            /** Position */
+            position: number;
+            /** Title */
+            title: string;
+            /** Artists */
+            artists: string[];
+            /** Duration Ms */
+            duration_ms: number | null;
+            /** Provider */
+            provider: string | null;
+            /** Provider Track Id */
+            provider_track_id: string | null;
+            /** Lender Member Id */
+            lender_member_id: string | null;
+            /** Alternates */
+            alternates: {
+                [key: string]: string;
+            };
+        };
+        /** SuggestionOut */
+        SuggestionOut: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "audius" | "soundcloud";
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Artists */
+            artists: string[];
+            /** Duration Ms */
+            duration_ms: number | null;
+            /** Genre */
+            genre: string;
+            /** Tags */
+            tags: string[];
+            /** Artwork Url */
+            artwork_url: string | null;
+            /** Permalink Url */
+            permalink_url: string;
+            /** Reason */
+            reason: string;
+            /** Score */
+            score: number;
+            /** Can Add */
+            can_add: boolean;
+        };
+        /** TokenIn */
+        TokenIn: {
+            /** Member Id */
+            member_id: string;
+        };
+        /** TokenOut */
+        TokenOut: {
+            /** Access Token */
+            access_token: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
         };
         /** TrackIn */
         TrackIn: {
@@ -609,7 +951,7 @@ export interface components {
              * @default manual
              * @enum {string}
              */
-            provider?: "spotify" | "youtube" | "apple" | "manual";
+            provider?: "spotify" | "youtube" | "apple" | "audius" | "manual";
             /** Provider Id */
             provider_id?: string | null;
             /**
@@ -655,7 +997,7 @@ export interface components {
             /** Owners */
             owners: string[];
             /** Provider */
-            provider: ("spotify" | "youtube" | "apple" | "manual") | null;
+            provider: ("spotify" | "youtube" | "apple" | "audius" | "manual") | null;
             /** Provider Track Id */
             provider_track_id: string | null;
             /** Lender Id */
@@ -1397,6 +1739,240 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["app__api__parties__ExportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    player_state_parties__code__player_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    spotify_token_parties__code__player_token_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_now_playing_parties__code__player_now_playing_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NowPlayingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NowPlaying"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_issue_parties__code__player_issue_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audius_user_audius_users__handle__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudiusUserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    party_discover_parties__code__discover_get: {
+        parameters: {
+            query?: {
+                source?: "audius" | "soundcloud";
+                refresh?: boolean;
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoverOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_discovery_parties__code__discover_add_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddOut"];
                 };
             };
             /** @description Validation Error */

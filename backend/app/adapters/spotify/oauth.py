@@ -21,8 +21,9 @@ SCOPES = (
     "user-top-read",
     # export the blend
     "playlist-modify-private",
-    # Party Player (Web Playback SDK + Connect)
+    # Party Player: the Web Playback SDK needs streaming + user-read-email + user-read-private
     "streaming",
+    "user-read-email",
     "user-read-private",
     "user-read-playback-state",
     "user-modify-playback-state",

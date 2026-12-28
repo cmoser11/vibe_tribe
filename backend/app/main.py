@@ -1,3 +1,5 @@
+import asyncio
+import contextlib
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -6,17 +8,24 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.api import auth, blend, parties, services
+from app.api import auth, blend, discover, parties, player, services
 from app.config import get_settings
 from app.db.session import init_dev_db
+from app.services.retention import sweep_forever
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await init_dev_db()
-    async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=5.0)) as http:
-        app.state.http = http
-        yield
+    sweeper = asyncio.create_task(sweep_forever())
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=5.0)) as http:
+            app.state.http = http
+            yield
+    finally:
+        sweeper.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await sweeper
 
 
 def _allowed_origins(frontend_origin: str, is_dev: bool) -> list[str]:
@@ -54,6 +63,8 @@ def create_app() -> FastAPI:
             "status": "ok",
             "features": {
                 "apple": settings.feature_apple,
+                "audius": settings.feature_audius,
+                "soundcloud": settings.feature_soundcloud,
                 "spotify": bool(settings.spotify_client_id),
                 "youtube": bool(settings.google_client_id),
             },
@@ -63,6 +74,8 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(services.router)
     app.include_router(parties.router)
+    app.include_router(player.router)
+    app.include_router(discover.router)
     return app
 
 

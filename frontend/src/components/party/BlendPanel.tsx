@@ -42,7 +42,12 @@ export function BlendPanel({
     () => Object.fromEntries(party.members.map((m) => [m.id, m.display_name])),
     [party.members],
   );
-  const anyLending = party.members.some((m) => m.lent_providers.length > 0);
+  const openProviders = party.open_providers ?? [];
+  // Open services (Audius) play for everyone, so only songs from them need no lender.
+  const openSongs = party.members.some((m) =>
+    m.contributions.some((c) => openProviders.includes(c.provider)),
+  );
+  const anyLending = party.members.some((m) => m.lent_providers.length > 0) || openProviders.length > 0;
   const totalTracks = party.members.reduce((n, m) => n + m.track_count, 0);
   const entries = party.blend?.entries ?? [];
   const active = entries.filter((e) => !e.vetoed);
@@ -133,6 +138,17 @@ export function BlendPanel({
             {busy === "generate" ? "Blending…" : party.blend ? "Re-blend" : "Generate blend"}
           </Button>
           {totalTracks === 0 && <p className="w-full text-xs opacity-60">Waiting for people to add music.</p>}
+          {totalTracks > 0 &&
+            playableOnly &&
+            openProviders.length > 0 &&
+            !party.members.some((m) => m.lent_providers.length > 0) && (
+              <p className="w-full text-xs opacity-60">
+                {openSongs
+                  ? "Audius songs play for everyone. "
+                  : "Nobody is lending Spotify or YouTube, so only songs we can find on Audius will play. "}
+                Lend a service to play the rest.
+              </p>
+            )}
           {totalTracks > 0 && playableOnly && !anyLending && (
             <p className="w-full text-xs opacity-60">
               Someone needs to connect Spotify or YouTube and tick &ldquo;Play party music through my…&rdquo;, or

@@ -9,8 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
-Provider = Literal["spotify", "youtube", "apple", "manual"]
-PLAYABLE_PROVIDERS: tuple[Provider, ...] = ("spotify", "youtube", "apple")
+Provider = Literal["spotify", "youtube", "apple", "audius", "manual"]
+PLAYABLE_PROVIDERS: tuple[Provider, ...] = ("spotify", "youtube", "apple", "audius")
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,6 +74,8 @@ class BlendConfig:
     fairness_slack: int = 1
     # Drop tracks no lent provider can play. Turn off for "preview / export only" blends.
     require_playable: bool = True
+    # Services anyone can play without lending an account (e.g. Audius, free and open).
+    open_providers: frozenset[Provider] = frozenset()
     # Affinity signal weights (renormalised when a signal is unavailable for a track).
     w_owned: float = 0.5
     w_artist: float = 0.3

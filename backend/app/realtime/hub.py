@@ -20,6 +20,9 @@ from fastapi import WebSocket
 class PartyHub:
     def __init__(self) -> None:
         self._sockets: dict[str, set[WebSocket]] = defaultdict(set)
+        # Live playback state per party, owned by the host's player page. Ephemeral by
+        # design: if the API restarts, the player re-reports on its next track change.
+        self.now_playing: dict[str, dict[str, Any]] = {}
 
     async def connect(self, code: str, ws: WebSocket) -> None:
         await ws.accept()

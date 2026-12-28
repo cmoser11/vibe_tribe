@@ -62,6 +62,55 @@ playlists, and songs you like land in "Liked videos", which `/services/youtube/l
 reads (music only). **Quota:** the default is 10,000 units/day. A song lookup costs ~101 units
 and each exported song 50, so exports are capped at 150 songs and lookups are cached.
 
+## Party Player
+
+The host opens **Open the player** in the lobby (`/party/{code}/play`) on the device connected
+to the speakers. Each song plays through the service the blend picked, falling back to any
+other service that has it; songs nothing can play are skipped.
+
+- **Spotify** uses the Web Playback SDK with a lender's token (guests tick "play party music
+  through my Spotify"). It needs **Premium** and a browser with DRM support (desktop Chrome,
+  Edge, Firefox). If a lender's account fails, the next lender takes over. Spotify's SDK terms
+  forbid commercial use without its written approval, so clear this before launch.
+  Accounts linked before this milestone must sign in again (new `user-read-email` scope).
+- **YouTube** plays in a visible embedded player; no token needed, and it's ad-free if the
+  host's browser is signed in to Premium. YouTube refuses embeds on raw-IP origins, so on
+  `http://127.0.0.1` the player runs inside `public/yt-relay.html` loaded from `localhost`.
+  Real domains embed directly.
+
+## Indie music and Discover
+
+**Audius** (on by default, no setup). Audius is an open, artist-first network with a free
+public API. Anyone can add an Audius profile's favorites, uploads or playlists by typing a
+handle, with no sign-in. Audius songs play for everyone with no account or lending, so a
+party with no Spotify or YouTube lender can still play them. When the blend matches a
+pasted or other-service song across services, it also checks the artist's own Audius
+upload. Uploads by anyone else are ignored, so the party is never routed to a re-upload.
+Requests send `VT_AUDIUS_APP_NAME`. Audius's API terms allow only session-based caching,
+so Audius data is removed when a party ends or turns 24 hours old
+(`app/services/retention.py`), and it is never put in the shared `track_refs` cache.
+
+**Discover** (`/party/{code}/discover`) suggests music that fits the whole group. Every
+member counts equally, and artists several members share weigh more. Sources:
+
+- Audius tracks related to songs the group brought.
+- Group artists who are on Audius.
+- Last.fm similar artists, if `VT_LASTFM_API_KEY` is set.
+- Searches for the group's top tags.
+- Trending tracks in the group's genres.
+
+No single source can fill more than half the list. Tracks Audius labels AI-generated
+are left out. Audius suggestions can be previewed and added to the party.
+
+**SoundCloud** is discovery only. Its
+[API terms](https://developers.soundcloud.com/docs/api/terms-of-use) forbid playback that
+mixes SoundCloud with other services, and forbid storing its content. So SoundCloud results
+appear on their own Discover tab and play in SoundCloud's embedded player, crediting the
+uploader and linking back. They never join the party mix and are never saved; results live
+in memory for 10 minutes. To turn it on, set `VT_SOUNDCLOUD_CLIENT_ID` /
+`VT_SOUNDCLOUD_CLIENT_SECRET`. SoundCloud currently issues API keys through Artist Pro
+accounts. Fuller SoundCloud support would need SoundCloud's written permission.
+
 ## Checks
 
 ```bash
@@ -69,17 +118,22 @@ cd backend && uv run pytest && uv run ruff check . && uv run mypy app
 ```
 
 ```bash
-cd frontend && npx tsc --noEmit && npm run lint
+cd frontend && npx tsc --noEmit && npm run lint && npm test
 ```
 
 ## Roadmap
 
 1. ~~Scaffold~~ · 2. ~~Core blend engine~~ · 3. ~~Spotify adapter~~ · 4. ~~YouTube adapter~~ ·
 5. ~~Manual input~~ · 6. ~~Party flow (join codes, QR, live lobby, blend editing, export)~~ ·
-7. Party Player (multi-service playback) · 8. Apple Music (needs Apple Developer account) ·
-9. Launch prep (privacy, quotas, provider ToS review)
+7. ~~Party Player (multi-service playback)~~ · 7b. ~~Audius + Discover (+ SoundCloud discovery)~~ ·
+8. Apple Music (needs Apple Developer account) · 9. Launch prep (privacy, quotas, provider ToS
+review) · 10. Matchmaking (taste profiles across parties)
 
 **Platform caveats:**
 - Spotify playback needs Premium. Apps in dev mode are limited to an allowlist of test users, and public launch requires Spotify's extended-quota approval.
 - YouTube Music has no official API, so the app uses the YouTube Data API and the IFrame player.
 - Apple Music needs a paid developer account.
+- Audius allows only session-based caching, and its free plan is 10 requests/second and
+  500k/month.
+- SoundCloud forbids mixing with other services and storing content, so it's limited to
+  the Discover tab.

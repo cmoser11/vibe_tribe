@@ -20,9 +20,11 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
+from app.adapters.audius import AudiusAdapter
 from app.adapters.base import AdapterError, LibraryOptions, ProviderAuthError, TrackRef
 from app.adapters.manual import parse_csv, parse_text
 from app.api.deps import DB, HTTP, MaybeUser
+from app.config import get_settings
 from app.core.models import BlendConfig, RawTrack
 from app.db.models import ContributionSource, MasterPlaylist, Party, ProviderEnum, User
 from app.realtime.hub import hub
@@ -43,7 +45,7 @@ from app.services.parties import (
     require_member,
     set_lent_providers,
 )
-from app.services.party_blend import edit_blend, generate_blend
+from app.services.party_blend import edit_blend, generate_blend, open_providers
 from app.services.providers import LinkableProvider, adapter_for
 
 router = APIRouter(prefix="/parties", tags=["parties"])
@@ -120,6 +122,12 @@ class MeOut(BaseModel):
     is_host: bool
 
 
+class NowPlayingOut(BaseModel):
+    entry_id: str | None
+    status: str
+    provider: str | None = None
+
+
 class PartyOut(BaseModel):
     id: str
     code: str
@@ -130,6 +138,9 @@ class PartyOut(BaseModel):
     members: list[MemberOut]
     blend: BlendOut | None
     listeners: int
+    # Services anyone can play without lending an account (e.g. "audius").
+    open_providers: list[str] = []
+    now_playing: NowPlayingOut | None = None
 
 
 def _blend_out(playlist: MasterPlaylist | None) -> BlendOut | None:
@@ -203,6 +214,17 @@ async def _party_out(db: DB, party: Party, user: User | None) -> PartyOut:
         members=members,
         blend=_blend_out(await latest_blend(db, party.id)),
         listeners=hub.listeners(party.join_code),
+        open_providers=sorted(open_providers()),
+        now_playing=_now_playing(party.join_code),
+    )
+
+
+def _now_playing(code: str) -> NowPlayingOut | None:
+    state = hub.now_playing.get(code)
+    if not state:
+        return None
+    return NowPlayingOut(
+        entry_id=state.get("entry_id"), status=str(state["status"]), provider=state.get("provider")
     )
 
 
@@ -252,7 +274,10 @@ async def join(code: str, body: JoinIn, request: Request, db: DB, user: MaybeUse
 
 class ContributeIn(BaseModel):
     source: Literal["library", "playlist", "manual"]
-    provider: LinkableProvider | None = None
+    provider: LinkableProvider | Literal["audius"] | None = None
+    # Audius needs no sign-in: name the public profile instead.
+    audius_user_id: str | None = Field(None, max_length=32)
+    audius_handle: str | None = Field(None, max_length=64)
     playlist_id: str | None = None
     playlist_name: str | None = Field(None, max_length=200)
     text: str | None = Field(None, max_length=200_000)
@@ -290,6 +315,27 @@ async def contribute(
         provider = ProviderEnum.manual
         label = "Pasted songs"
         source_ref = None
+    elif body.provider == "audius":
+        if not get_settings().feature_audius:
+            raise HTTPException(404, "Audius is turned off")
+        audius = AudiusAdapter(http, get_settings().audius_app_name)
+        who = f"@{body.audius_handle}" if body.audius_handle else "Audius"
+        try:
+            if body.source == "library":
+                if not body.audius_user_id:
+                    raise HTTPException(422, "audius_user_id is required")
+                tracks = await audius.get_library(body.audius_user_id)
+                label = f"Audius · {who}"
+                source_ref = body.audius_user_id
+            else:
+                if not body.playlist_id:
+                    raise HTTPException(422, "playlist_id is required")
+                tracks = await audius.get_playlist_tracks(body.playlist_id)
+                label = body.playlist_name or f"Audius playlist by {who}"
+                source_ref = body.playlist_id
+        except AdapterError as e:
+            raise HTTPException(502, str(e)) from e
+        provider = ProviderEnum.audius
     else:
         if body.provider is None:
             raise HTTPException(422, "provider is required for library/playlist")

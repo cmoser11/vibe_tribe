@@ -26,6 +26,8 @@ export const PROVIDERS: Provider[] = ["spotify", "youtube"];
 export const PROVIDER_LABEL: Record<string, string> = {
   spotify: "Spotify",
   youtube: "YouTube",
+  audius: "Audius",
+  soundcloud: "SoundCloud",
   apple: "Apple Music",
   manual: "Pasted",
 };

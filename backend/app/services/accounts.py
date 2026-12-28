@@ -5,11 +5,11 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.base import AccountCredentials, TokenSet
-from app.db.models import ProviderEnum, ServiceAccount, User
+from app.db.models import Contribution, Party, PartyMember, ProviderEnum, ServiceAccount, User
 from app.security.crypto import get_cipher
 from app.services.providers import oauth_for
 
@@ -27,8 +27,13 @@ async def link_account(
     tokens: TokenSet,
     current_user_id: str | None,
 ) -> User:
-    """Attach (or refresh) a service account. Signs up a new user on first login."""
+    """Attach (or refresh) a service account. Signs up a new user on first login.
+
+    If the account already belongs to someone and the current user is a guest, the
+    guest is merged into that user, so signing in mid-party keeps your place.
+    """
     cipher = get_cipher()
+    current = await db.get(User, current_user_id) if current_user_id else None
     account = await db.scalar(
         select(ServiceAccount).where(
             ServiceAccount.provider == provider,
@@ -36,21 +41,22 @@ async def link_account(
         )
     )
     if account is None:
-        if current_user_id:
-            user = await db.get(User, current_user_id)
-        else:
-            user = None
+        user = current
         if user is None:
             user = User(display_name=display_name[:100] or "Music fan")
             db.add(user)
             await db.flush()
+        user.is_guest = False  # a linked account makes this a real profile
         account = ServiceAccount(
             user_id=user.id, provider=provider, provider_user_id=provider_user_id
         )
         db.add(account)
     else:
-        user = await db.get(User, account.user_id)
-        assert user is not None
+        owner = await db.get(User, account.user_id)
+        assert owner is not None
+        if current is not None and current.is_guest and current.id != owner.id:
+            await _merge_guest(db, guest=current, into=owner)
+        user = owner
 
     account.access_token_enc = cipher.encrypt(tokens.access_token)
     if tokens.refresh_token:
@@ -59,6 +65,31 @@ async def link_account(
     account.scopes = tokens.scope
     await db.commit()
     return user
+
+
+async def _merge_guest(db: AsyncSession, *, guest: User, into: User) -> None:
+    """Move a guest's parties (membership, contributions, host role) to a real user."""
+    guest_members = (
+        await db.scalars(select(PartyMember).where(PartyMember.user_id == guest.id))
+    ).all()
+    for gm in guest_members:
+        existing = await db.scalar(
+            select(PartyMember).where(
+                PartyMember.party_id == gm.party_id, PartyMember.user_id == into.id
+            )
+        )
+        if existing is None:
+            gm.user_id = into.id
+        else:
+            await db.execute(
+                update(Contribution)
+                .where(Contribution.member_id == gm.id)
+                .values(member_id=existing.id)
+            )
+            await db.delete(gm)
+    await db.execute(update(Party).where(Party.host_id == guest.id).values(host_id=into.id))
+    await db.flush()
+    await db.delete(guest)
 
 
 async def get_account(db: AsyncSession, user_id: str, provider: ProviderEnum) -> ServiceAccount:

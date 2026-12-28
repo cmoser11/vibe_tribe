@@ -155,18 +155,23 @@ def _assign_provider(
     lenders: dict[Provider, list[str]],
     premium: dict[Provider, set[str]],
     load: Counter[str],
+    open_providers: frozenset[Provider] = frozenset(),
 ) -> tuple[Provider | None, str | None, str | None]:
-    """Pick the service + account to play a song: premium first, then spread load."""
+    """Pick the service + account to play a song: a lender's premium account first, then
+    an open service (free, ad-free, no account), then other lenders, spreading load."""
     options: list[tuple[int, int, int, Provider, str]] = []
     for prov in cand.playable:
+        rank = PLAYABLE_PROVIDERS.index(prov)
+        if prov in open_providers:
+            options.append((1, 0, rank, prov, ""))
         for lender in lenders.get(prov, []):
             is_premium = lender in premium.get(prov, set())
-            options.append(
-                (0 if is_premium else 1, load[lender], PLAYABLE_PROVIDERS.index(prov), prov, lender)
-            )
+            options.append((0 if is_premium else 2, load[lender], rank, prov, lender))
     if not options:
         return None, None, None
     *_, prov, lender = min(options)
+    if not lender:
+        return prov, cand.track.refs[prov], None
     load[lender] += 1
     return prov, cand.track.refs[prov], lender
 
@@ -203,7 +208,11 @@ def blend(
     candidates: list[_Candidate] = []
     dropped = 0
     for track in index.tracks.values():
-        playable = tuple(p for p in PLAYABLE_PROVIDERS if p in track.refs and lenders.get(p))
+        playable = tuple(
+            p
+            for p in PLAYABLE_PROVIDERS
+            if p in track.refs and (lenders.get(p) or p in cfg.open_providers)
+        )
         if cfg.require_playable and not playable:
             dropped += 1
             continue
@@ -219,7 +228,7 @@ def blend(
     load: Counter[str] = Counter()
     entries: list[BlendEntry] = []
     for pos, (cand, reason) in enumerate(ordered):
-        chosen, prov_id, lender = _assign_provider(cand, lenders, premium, load)
+        chosen, prov_id, lender = _assign_provider(cand, lenders, premium, load, cfg.open_providers)
         entries.append(
             BlendEntry(
                 position=pos,

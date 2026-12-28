@@ -38,8 +38,8 @@ export default function Home() {
       <header className="mb-12 max-w-2xl">
         <h1 className="text-4xl font-semibold tracking-tight">Vibe Tribe</h1>
         <p className="mt-3 text-lg opacity-70">
-          Everyone brings their music from Spotify, YouTube Music or a pasted list. We build one playlist the whole room
-          will like and play it through everyone&apos;s own accounts.
+          Everyone brings their music from Spotify, YouTube Music, indie favorites on Audius, or a pasted list. We build one playlist the whole room
+          will like, play it through everyone&apos;s own accounts, and help you discover new artists together.
         </p>
       </header>
 

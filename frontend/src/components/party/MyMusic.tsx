@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { AudiusPicker } from "@/components/party/AudiusPicker";
 import { Badge, Button, Card, ErrorNote, inputClass, providerTone } from "@/components/ui";
 import {
   api,
@@ -180,6 +181,8 @@ export function MyMusic({ party, me, onChange }: { party: Party; me: PartyMember
             </ul>
           </div>
         )}
+
+        <AudiusPicker code={code} onChange={onChange} />
 
         <div>
           <div className="mb-2 text-sm font-medium">No account? Paste songs</div>

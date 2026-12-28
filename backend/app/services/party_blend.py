@@ -6,7 +6,9 @@ songs that could make the cut:
   1. Preview blend over everyone's tracks, ignoring playability, with headroom.
   2. For preview songs no lent service can play, find them on a lent service:
      cached track_refs first, then live search (Spotify is cheap; YouTube search
-     costs 100 quota units, so it's budgeted per generation).
+     costs 100 quota units, so it's budgeted per generation). Last, the artist's own
+     upload on Audius, which everyone can play without lending anything. Audius
+     matches are never written to track_refs (Audius allows session caching only).
   3. Final blend with those refs, keeping only playable songs.
 """
 
@@ -21,7 +23,9 @@ import httpx
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.adapters.base import AccountCredentials, AdapterError, ProviderQuotaError
+from app.adapters.audius import AudiusAdapter
+from app.adapters.base import AccountCredentials, AdapterError, ProviderQuotaError, TrackRef
+from app.config import get_settings
 from app.core.blend import blend
 from app.core.models import BlendConfig, CanonicalTrack, MemberInput, Provider, RawTrack
 from app.db.models import CanonicalTrack as CanonicalTrackRow
@@ -34,7 +38,13 @@ from app.services.providers import LINKABLE, LinkableProvider, adapter_for
 PREVIEW_HEADROOM = 1.5
 # Cheapest first. YouTube search is 100 units of a 10,000/day quota.
 RESOLVE_ORDER: tuple[LinkableProvider, ...] = ("spotify", "youtube")
-RESOLVE_BUDGET: dict[str, int] = {"spotify": 200, "youtube": 30}
+RESOLVE_BUDGET: dict[str, int] = {"spotify": 200, "youtube": 30, "audius": 60}
+# Providers whose ids we keep on master entries (so the player can fall back to them).
+ALTERNATE_PROVIDERS = (*LINKABLE, "audius")
+
+
+def open_providers() -> frozenset[Provider]:
+    return frozenset({"audius"}) if get_settings().feature_audius else frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,19 +118,22 @@ async def generate_blend(
     inputs = await build_member_inputs(db, party)
     if not any(i.tracks for i in inputs):
         raise PartyError(422, "Nobody has added music yet")
+    cfg = replace(cfg, open_providers=cfg.open_providers | open_providers())
+    audius = AudiusAdapter(http, get_settings().audius_app_name) if cfg.open_providers else None
 
     lent: dict[str, list[str]] = defaultdict(list)  # provider -> lender member ids
     for i in inputs:
         for p in i.lent_providers:
             lent[p].append(i.member_id)
-    if cfg.require_playable and not lent:
+    if cfg.require_playable and not lent and not cfg.open_providers:
         raise PartyError(422, "Someone needs to lend a connected Spotify or YouTube account")
+    playable_via = set(lent) | set(cfg.open_providers)
 
     preview = blend(
         inputs,
         replace(cfg, require_playable=False, length=math.ceil(cfg.length * PREVIEW_HEADROOM) + 5),
     )
-    needs = [e.track for e in preview.entries if not any(p in e.track.refs for p in lent)]
+    needs = [e.track for e in preview.entries if not any(p in e.track.refs for p in playable_via)]
     extra = await _cached_refs(db, [t.id for t in needs])
 
     # One set of credentials per lent provider: the first lender's.
@@ -138,23 +151,33 @@ async def generate_blend(
     budget = dict(RESOLVE_BUDGET)
     quota_hit: list[str] = []
     for track in needs:
-        if any(p in extra.get(track.id, {}) for p in lent):
+        if any(p in extra.get(track.id, {}) for p in playable_via):
             continue
-        for provider in RESOLVE_ORDER:
-            if provider not in creds or budget[provider] <= 0:
+        order: list[str] = [p for p in RESOLVE_ORDER if p in creds]
+        if audius is not None:
+            order.append("audius")
+        for prov in order:
+            if budget[prov] <= 0:
                 continue
-            budget[provider] -= 1
+            budget[prov] -= 1
+            ref: TrackRef | None
             try:
-                ref = await adapter_for(provider, http).resolve_track(creds[provider], track)
+                if prov == "audius":
+                    assert audius is not None
+                    ref = await audius.resolve_track(track)
+                else:
+                    lp: LinkableProvider = prov  # type: ignore[assignment]
+                    ref = await adapter_for(lp, http).resolve_track(creds[prov], track)
             except ProviderQuotaError:
-                budget[provider] = 0
-                quota_hit.append(provider)
+                budget[prov] = 0
+                quota_hit.append(prov)
                 continue
             except AdapterError:
                 continue
             if ref is not None:
-                extra.setdefault(track.id, {})[provider] = ref.provider_id
-                await _save_ref(db, track, provider, ref.provider_id, ref.confidence)
+                extra.setdefault(track.id, {})[prov] = ref.provider_id  # type: ignore[index]
+                if prov != "audius":
+                    await _save_ref(db, track, prov, ref.provider_id, ref.confidence)
                 resolved += 1
                 break
         else:
@@ -180,7 +203,7 @@ async def generate_blend(
                 artists=list(e.track.artists),
                 duration_ms=e.track.duration_ms,
                 owner_member_ids=list(e.owners),
-                alternates={p: pid for p, pid in e.track.refs.items() if p in LINKABLE},
+                alternates={p: pid for p, pid in e.track.refs.items() if p in ALTERNATE_PROVIDERS},
                 provider=ProviderEnum(e.provider) if e.provider else None,
                 provider_track_id=e.provider_track_id,
                 lender_member_id=e.lender_id,

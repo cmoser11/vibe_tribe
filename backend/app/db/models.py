@@ -37,6 +37,7 @@ class ProviderEnum(StrEnum):
     spotify = "spotify"
     youtube = "youtube"
     apple = "apple"
+    audius = "audius"
     manual = "manual"
 
 
@@ -51,6 +52,7 @@ class ContributionSource(StrEnum):
     library = "library"
     playlist = "playlist"
     manual = "manual"
+    discovery = "discovery"  # songs added from Discover
 
 
 class User(Base):

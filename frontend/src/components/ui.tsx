@@ -41,12 +41,14 @@ export function Badge({
   tone = "neutral",
 }: {
   children: ReactNode;
-  tone?: "neutral" | "spotify" | "youtube" | "accent";
+  tone?: "neutral" | "spotify" | "youtube" | "audius" | "soundcloud" | "accent";
 }) {
   const tones = {
     neutral: "bg-black/[.06] dark:bg-white/[.1]",
     spotify: "bg-green-500/15 text-green-700 dark:text-green-400",
     youtube: "bg-red-500/15 text-red-700 dark:text-red-400",
+    audius: "bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300",
+    soundcloud: "bg-orange-500/15 text-orange-700 dark:text-orange-300",
     accent: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
   };
   return (
@@ -56,8 +58,10 @@ export function Badge({
   );
 }
 
-export function providerTone(p: string | null | undefined): "spotify" | "youtube" | "neutral" {
-  return p === "spotify" ? "spotify" : p === "youtube" ? "youtube" : "neutral";
+type ProviderTone = "spotify" | "youtube" | "audius" | "soundcloud" | "neutral";
+
+export function providerTone(p: string | null | undefined): ProviderTone {
+  return p === "spotify" || p === "youtube" || p === "audius" || p === "soundcloud" ? p : "neutral";
 }
 
 export const inputClass =

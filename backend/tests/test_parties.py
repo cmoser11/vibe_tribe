@@ -193,3 +193,39 @@ def test_cross_service_resolution_is_cached_and_exportable() -> None:
             guest.post(f"/parties/{code}/blend/export", json={"provider": "spotify"}).status_code
             == 409
         )
+
+
+@respx.mock
+def test_guest_signing_in_with_existing_account_keeps_party_place() -> None:
+    # Someone already linked Spotify account "sp_returning" on another visit.
+    with TestClient(app) as earlier:
+        _link_spotify(earlier, user_id="sp_returning")
+        returning_id = earlier.get("/auth/me").json()["id"]
+
+    with TestClient(app) as host, TestClient(app) as guest:
+        code = _create(host)["code"]
+        guest.post(f"/parties/{code}/join", json={"display_name": "Bea (guest)"})
+        guest.post(
+            f"/parties/{code}/contributions",
+            json={"source": "manual", "text": "Dua Lipa - Physical"},
+        )
+
+        _link_spotify(guest, user_id="sp_returning")  # guest signs in mid-party
+
+        me = guest.get("/auth/me").json()
+        assert me["id"] == returning_id
+        party = guest.get(f"/parties/{code}").json()
+        assert party["me"] is not None, "merged user must still be in the party"
+        mine = next(m for m in party["members"] if m["id"] == party["me"]["member_id"])
+        assert mine["track_count"] == 1 and mine["is_guest"] is False
+        assert len(party["members"]) == 2
+
+
+@respx.mock
+def test_guest_host_linking_new_account_stays_host() -> None:
+    with TestClient(app) as host:
+        code = _create(host)["code"]
+        _link_spotify(host, user_id="sp_brand_new_host")
+        party = host.get(f"/parties/{code}").json()
+        assert party["me"]["is_host"] is True
+        assert party["members"][0]["is_guest"] is False

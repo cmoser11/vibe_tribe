@@ -115,3 +115,29 @@ def test_extra_refs_make_resolved_tracks_playable() -> None:
     )
     kyoto = next(e for e in second.entries if e.track.title == "Kyoto")
     assert (kyoto.provider, kyoto.provider_track_id, kyoto.lender_id) == ("spotify", "sp_k", "alex")
+
+
+def test_open_provider_plays_without_anyone_lending() -> None:
+    dee = MemberInput(
+        "dee", (RawTrack("Night Drive", ("Kaia",), provider="audius", provider_id="a1"),)
+    )
+    strict = blend([dee], BlendConfig(length=5))
+    assert strict.entries == () and strict.unplayable_dropped == 1
+
+    open_ = blend([dee], BlendConfig(length=5, open_providers=frozenset({"audius"})))
+    (entry,) = open_.entries
+    assert entry.provider == "audius" and entry.provider_track_id == "a1"
+    assert entry.lender_id is None
+
+
+def test_premium_lender_beats_open_service_which_beats_free_lender() -> None:
+    song = "Reptilia", ("The Strokes",)
+    sp = RawTrack(*song, provider="spotify", provider_id="sp1")
+    au = RawTrack(*song, provider="audius", provider_id="au1")
+    cfg = BlendConfig(length=5, open_providers=frozenset({"audius"}))
+
+    premium = MemberInput("p", (sp, au), frozenset({"spotify"}), frozenset({"spotify"}))
+    assert blend([premium], cfg).entries[0].provider == "spotify"
+
+    free = MemberInput("f", (sp, au), frozenset({"spotify"}))
+    assert blend([free], cfg).entries[0].provider == "audius"
