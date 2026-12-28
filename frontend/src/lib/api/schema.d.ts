@@ -454,6 +454,178 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Profile */
+        get: operations["get_profile_me_profile_get"];
+        /** Put Profile */
+        put: operations["put_profile_me_profile_put"];
+        post?: never;
+        /** Delete Profile */
+        delete: operations["delete_profile_me_profile_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/parties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Parties */
+        get: operations["my_parties_me_parties_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/match/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Match People */
+        get: operations["match_people_match_people_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/match/people/{user_id}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hide Person */
+        post: operations["hide_person_match_people__user_id__hide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{code}/listing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Listing */
+        put: operations["put_listing_parties__code__listing_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/match/parties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Match Parties */
+        get: operations["match_parties_match_parties_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/match/parties/{code}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join Listed */
+        post: operations["join_listed_match_parties__code__join_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{code}/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Invite */
+        post: operations["send_invite_parties__code__invites_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Invites */
+        get: operations["my_invites_me_invites_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/invites/{invite_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer Invite */
+        post: operations["answer_invite_me_invites__invite_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -483,6 +655,11 @@ export interface components {
             title: string;
             /** Track Count */
             track_count: number;
+        };
+        /** AnswerIn */
+        AnswerIn: {
+            /** Accept */
+            accept: boolean;
         };
         /** AudiusPlaylistOut */
         AudiusPlaylistOut: {
@@ -683,6 +860,18 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** InviteIn */
+        InviteIn: {
+            /** User Id */
+            user_id: string;
+        };
+        /** InviteOut */
+        InviteOut: {
+            /** Id */
+            id: string;
+            /** Status */
+            status: string;
+        };
         /** IssueIn */
         IssueIn: {
             /** Member Id */
@@ -703,6 +892,11 @@ export interface components {
             /** Display Name */
             display_name?: string | null;
         };
+        /** JoinedOut */
+        JoinedOut: {
+            /** Code */
+            code: string;
+        };
         /** Lender */
         Lender: {
             /** Member Id */
@@ -711,6 +905,21 @@ export interface components {
             display_name: string;
             /** Premium */
             premium: boolean;
+        };
+        /** ListingIn */
+        ListingIn: {
+            /** Listed */
+            listed: boolean;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /**
+             * Area
+             * @default
+             */
+            area?: string;
         };
         /** MePatch */
         MePatch: {
@@ -768,6 +977,35 @@ export interface components {
             /** Track Count */
             track_count: number;
         };
+        /** MyInviteOut */
+        MyInviteOut: {
+            /** Id */
+            id: string;
+            /** Party Code */
+            party_code: string;
+            /** Party Name */
+            party_name: string;
+            /** From Name */
+            from_name: string;
+            /** Note */
+            note: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** MyPartyOut */
+        MyPartyOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Is Host */
+            is_host: boolean;
+        };
         /** NowPlaying */
         NowPlaying: {
             /** Entry Id */
@@ -816,6 +1054,27 @@ export interface components {
             /** Provider */
             provider?: string | null;
         };
+        /** PartyMatchOut */
+        PartyMatchOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Host Name */
+            host_name: string;
+            /** Note */
+            note: string;
+            /** Area */
+            area: string;
+            /** Members */
+            members: number;
+            /** Score */
+            score: number;
+            /** Shared Artists */
+            shared_artists: string[];
+            /** Shared Tags */
+            shared_tags: string[];
+        };
         /** PartyOut */
         PartyOut: {
             /** Id */
@@ -834,12 +1093,34 @@ export interface components {
             blend: components["schemas"]["BlendOut"] | null;
             /** Listeners */
             listeners: number;
+            listing?: components["schemas"]["app__api__parties__ListingOut"] | null;
             /**
              * Open Providers
              * @default []
              */
             open_providers?: string[];
             now_playing?: components["schemas"]["NowPlayingOut"] | null;
+        };
+        /** PersonOut */
+        PersonOut: {
+            /** User Id */
+            user_id: string;
+            /** Display Name */
+            display_name: string;
+            /** Area */
+            area: string;
+            /** About */
+            about: string;
+            /** Score */
+            score: number;
+            /** Shared Artists */
+            shared_artists: string[];
+            /** Shared Tags */
+            shared_tags: string[];
+            /** Top Artists */
+            top_artists: string[];
+            /** Invite Status */
+            invite_status?: string | null;
         };
         /** PlayerOut */
         PlayerOut: {
@@ -867,6 +1148,47 @@ export interface components {
             image_url: string | null;
             /** Owner */
             owner: string | null;
+        };
+        /** ProfileIn */
+        ProfileIn: {
+            /** Discoverable */
+            discoverable: boolean;
+            /**
+             * Display Name
+             * @default
+             */
+            display_name?: string;
+            /**
+             * Area
+             * @default
+             */
+            area?: string;
+            /**
+             * About
+             * @default
+             */
+            about?: string;
+        };
+        /** ProfileOut */
+        ProfileOut: {
+            /** Exists */
+            exists: boolean;
+            /** Discoverable */
+            discoverable: boolean;
+            /** Display Name */
+            display_name: string;
+            /** Area */
+            area: string;
+            /** About */
+            about: string;
+            /** Song Count */
+            song_count: number;
+            /** Top Artists */
+            top_artists: string[];
+            /** Top Tags */
+            top_tags: string[];
+            /** Updated At */
+            updated_at: string | null;
         };
         /** QueueItem */
         QueueItem: {
@@ -1005,6 +1327,15 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** ListingOut */
+        app__api__match__ListingOut: {
+            /** Listed */
+            listed: boolean;
+            /** Note */
+            note: string;
+            /** Area */
+            area: string;
+        };
         /** EntryOut */
         app__api__parties__EntryOut: {
             /** Id */
@@ -1056,6 +1387,24 @@ export interface components {
             exported: number;
             /** Skipped */
             skipped: number;
+        };
+        /** ListingOut */
+        app__api__parties__ListingOut: {
+            /**
+             * Listed
+             * @default false
+             */
+            listed?: boolean;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /**
+             * Area
+             * @default
+             */
+            area?: string;
         };
         /** MeOut */
         app__api__parties__MeOut: {
@@ -1973,6 +2322,333 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AddOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_profile_me_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+        };
+    };
+    put_profile_me_profile_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_profile_me_profile_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    my_parties_me_parties_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPartyOut"][];
+                };
+            };
+        };
+    };
+    match_people_match_people_get: {
+        parameters: {
+            query?: {
+                party?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hide_person_match_people__user_id__hide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_listing_parties__code__listing_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__api__match__ListingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    match_parties_match_parties_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyMatchOut"][];
+                };
+            };
+        };
+    };
+    join_listed_match_parties__code__join_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_invite_parties__code__invites_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_invites_me_invites_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyInviteOut"][];
+                };
+            };
+        };
+    };
+    answer_invite_me_invites__invite_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinedOut"];
                 };
             };
             /** @description Validation Error */

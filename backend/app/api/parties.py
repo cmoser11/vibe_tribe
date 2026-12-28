@@ -29,6 +29,7 @@ from app.core.models import BlendConfig, RawTrack
 from app.db.models import ContributionSource, MasterPlaylist, Party, ProviderEnum, User
 from app.realtime.hub import hub
 from app.services.accounts import AccountNotLinked, get_credentials
+from app.services.matching import listing, refresh_profile
 from app.services.parties import (
     PartyError,
     accounts_by_user,
@@ -128,6 +129,12 @@ class NowPlayingOut(BaseModel):
     provider: str | None = None
 
 
+class ListingOut(BaseModel):
+    listed: bool = False
+    note: str = ""
+    area: str = ""
+
+
 class PartyOut(BaseModel):
     id: str
     code: str
@@ -138,6 +145,8 @@ class PartyOut(BaseModel):
     members: list[MemberOut]
     blend: BlendOut | None
     listeners: int
+    # Host-set matchmaking listing: {listed, note, area}.
+    listing: ListingOut | None = None
     # Services anyone can play without lending an account (e.g. "audius").
     open_providers: list[str] = []
     now_playing: NowPlayingOut | None = None
@@ -215,6 +224,7 @@ async def _party_out(db: DB, party: Party, user: User | None) -> PartyOut:
         blend=_blend_out(await latest_blend(db, party.id)),
         listeners=hub.listeners(party.join_code),
         open_providers=sorted(open_providers()),
+        listing=ListingOut.model_validate(listing(party)),
         now_playing=_now_playing(party.join_code),
     )
 
@@ -374,6 +384,7 @@ async def contribute(
         )
     except PartyError as e:
         raise _http_error(e) from e
+    await refresh_profile(db, member.user_id)
     await _notify(code)
     return ContributeOut(
         contribution=ContributionOut(
@@ -395,6 +406,7 @@ async def uncontribute(code: str, contribution_id: str, db: DB, user: MaybeUser)
         await remove_contribution(db, member, contribution_id)
     except PartyError as e:
         raise _http_error(e) from e
+    await refresh_profile(db, member.user_id)
     await _notify(code)
 
 

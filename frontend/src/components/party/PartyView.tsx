@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 
 import { BlendPanel } from "@/components/party/BlendPanel";
 import { JoinForm } from "@/components/party/JoinForm";
+import { ListingCard } from "@/components/party/ListingCard";
 import { MyMusic } from "@/components/party/MyMusic";
 import { ShareCard } from "@/components/party/ShareCard";
 import { useParty } from "@/components/party/useParty";
@@ -68,6 +69,7 @@ export function PartyView() {
         </div>
         <div className="space-y-6">
           <ShareCard code={party.code} listeners={party.listeners} connected={connected} />
+          {party.me.is_host && <ListingCard party={party} onChange={refresh} />}
           <Card title={`Who's in (${party.members.length})`}>
             <ul className="space-y-3">
               {party.members.map((m) => (

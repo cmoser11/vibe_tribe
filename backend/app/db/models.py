@@ -198,3 +198,40 @@ class MasterEntry(Base):
     vetoed: Mapped[bool] = mapped_column(Boolean, default=False)
 
     playlist: Mapped[MasterPlaylist] = relationship(back_populates="entries")
+
+
+class InviteStatus(StrEnum):
+    pending = "pending"
+    accepted = "accepted"
+    declined = "declined"
+
+
+class TasteProfile(Base):
+    """Opt-in matchmaking profile. The taste summary is rebuilt from the songs the user
+    has added to parties (minus session-only sources like Audius) and deleted with the
+    profile."""
+
+    __tablename__ = "taste_profiles"
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    discoverable: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    display_name: Mapped[str] = mapped_column(String(100))
+    area: Mapped[str] = mapped_column(String(80), default="")  # coarse, user-written
+    about: Mapped[str] = mapped_column(String(280), default="")
+    taste: Mapped[dict[str, object]] = mapped_column(JSON, default=dict)
+    # Users this person never wants to see (and who won't see them).
+    hidden_user_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class PartyInvite(Base):
+    __tablename__ = "party_invites"
+    __table_args__ = (UniqueConstraint("party_id", "to_user_id"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    party_id: Mapped[str] = mapped_column(ForeignKey("parties.id", ondelete="CASCADE"))
+    from_user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    to_user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    status: Mapped[InviteStatus] = mapped_column(Enum(InviteStatus), default=InviteStatus.pending)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

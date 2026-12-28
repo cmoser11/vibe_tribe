@@ -7,7 +7,7 @@ someone's YouTube Premium, and so on.
 - **Party Blend (v1):** guests add their library, a chosen playlist or a pasted list from
   Spotify, YouTube Music or Apple Music. The app dedupes songs across services and builds a
   fair, least-misery playlist with a flow-aware order.
-- **Matchmaking (later):** the same taste profiles power "find people with your taste" parties.
+- **Matchmaking:** opt-in taste profiles match you with people and listed parties that fit (`/tribe`).
 
 ## Layout
 
@@ -111,6 +111,30 @@ in memory for 10 minutes. To turn it on, set `VT_SOUNDCLOUD_CLIENT_ID` /
 `VT_SOUNDCLOUD_CLIENT_SECRET`. SoundCloud currently issues API keys through Artist Pro
 accounts. Fuller SoundCloud support would need SoundCloud's written permission.
 
+## Matchmaking (Find your tribe)
+
+`/tribe` matches people by taste. It's opt-in and mutual:
+
+- **Profile.** Turn on "Let people with similar taste find me" and add a name, a rough
+  area and a line about yourself if you like. Your taste summary (weighted artists and
+  tags, `app/core/taste.py`) is built from the songs you've added to parties, and it
+  updates when you add or remove music. Audius songs are left out because Audius allows
+  only session storage. Deleting the profile deletes the summary.
+- **People like you.** Only people who are discoverable can browse, and they only see
+  others who are discoverable. The score is 75% artist cosine similarity and 25% tag
+  cosine similarity, and each match explains itself ("You both like…"). Hiding someone
+  works both ways.
+- **Parties for you.** A host can list a party from its lobby, with a "when & where"
+  note. Listed parties are ranked by how well your taste fits the room, with every
+  member counting equally. Anyone they're shown to can join directly. Listings expire
+  when the party ends or after 14 days.
+- **Invites.** A host can invite a matched person to a party. The invitee accepts or
+  declines on `/tribe`. Nobody is invited twice to the same party, and a party can have
+  at most 30 open invites.
+
+People matching scans every profile, which is fine at launch. Add an artist inverted
+index when it grows.
+
 ## Checks
 
 ```bash
@@ -127,7 +151,7 @@ cd frontend && npx tsc --noEmit && npm run lint && npm test
 5. ~~Manual input~~ · 6. ~~Party flow (join codes, QR, live lobby, blend editing, export)~~ ·
 7. ~~Party Player (multi-service playback)~~ · 7b. ~~Audius + Discover (+ SoundCloud discovery)~~ ·
 8. Apple Music (needs Apple Developer account) · 9. Launch prep (privacy, quotas, provider ToS
-review) · 10. Matchmaking (taste profiles across parties)
+review) · 10. ~~Matchmaking (taste profiles, people/party matches, invites)~~
 
 **Platform caveats:**
 - Spotify playback needs Premium. Apps in dev mode are limited to an allowlist of test users, and public launch requires Spotify's extended-quota approval.
@@ -137,3 +161,6 @@ review) · 10. Matchmaking (taste profiles across parties)
   500k/month.
 - SoundCloud forbids mixing with other services and storing content, so it's limited to
   the Discover tab.
+- Matchmaking profiles are built from data that comes from providers. Before launch,
+  confirm that each provider's developer terms allow an opt-in social feature like this.
+  Spotify's terms restrict building user profiles from its data.

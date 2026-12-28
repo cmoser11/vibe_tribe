@@ -5,11 +5,20 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import httpx
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.base import AccountCredentials, TokenSet
-from app.db.models import Contribution, Party, PartyMember, ProviderEnum, ServiceAccount, User
+from app.db.models import (
+    Contribution,
+    Party,
+    PartyInvite,
+    PartyMember,
+    ProviderEnum,
+    ServiceAccount,
+    TasteProfile,
+    User,
+)
 from app.security.crypto import get_cipher
 from app.services.providers import oauth_for
 
@@ -88,6 +97,19 @@ async def _merge_guest(db: AsyncSession, *, guest: User, into: User) -> None:
             )
             await db.delete(gm)
     await db.execute(update(Party).where(Party.host_id == guest.id).values(host_id=into.id))
+    # Matchmaking: keep the guest's profile if the account has none; move invites.
+    if await db.get(TasteProfile, into.id) is None:
+        await db.execute(
+            update(TasteProfile).where(TasteProfile.user_id == guest.id).values(user_id=into.id)
+        )
+    else:
+        await db.execute(delete(TasteProfile).where(TasteProfile.user_id == guest.id))
+    await db.execute(
+        update(PartyInvite).where(PartyInvite.from_user_id == guest.id).values(from_user_id=into.id)
+    )
+    await db.execute(
+        update(PartyInvite).where(PartyInvite.to_user_id == guest.id).values(to_user_id=into.id)
+    )
     await db.flush()
     await db.delete(guest)
 

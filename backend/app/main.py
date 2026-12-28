@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.api import auth, blend, discover, parties, player, services
+from app.api import auth, blend, discover, match, parties, player, services
 from app.config import get_settings
 from app.db.session import init_dev_db
 from app.services.retention import sweep_forever
@@ -76,6 +76,7 @@ def create_app() -> FastAPI:
     app.include_router(parties.router)
     app.include_router(player.router)
     app.include_router(discover.router)
+    app.include_router(match.router)
     return app
 
 

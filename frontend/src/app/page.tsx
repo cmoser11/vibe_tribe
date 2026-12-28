@@ -104,6 +104,17 @@ export default function Home() {
         </Card>
       </div>
 
+      <Link
+        href="/tribe"
+        className="mt-6 flex items-center justify-between rounded-2xl border border-black/10 p-5 hover:bg-black/[.03] dark:border-white/15 dark:hover:bg-white/[.04]"
+      >
+        <span>
+          <span className="block font-medium">Find your tribe</span>
+          <span className="text-sm opacity-70">Meet people with your taste in music and find parties that fit.</span>
+        </span>
+        <span aria-hidden>→</span>
+      </Link>
+
       <p className="mt-10 text-sm opacity-60">
         Just want to try the blending?{" "}
         <Link href="/lab" className="underline">
