@@ -24,6 +24,15 @@ updates:
     commit-message:
       prefix: deps
     open-pull-requests-limit: 10
+    ignore:
+      # Node types track the runtime (Node 22 in CI and Docker), not the
+      # latest Node. Bump this ignore when the runtime moves.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+      # TypeScript 7 breaks npm ci: eslint-config-next's typescript-eslint
+      # doesn't accept it yet. Remove once eslint-config-next supports it.
+      - dependency-name: typescript
+        versions: [">=7"]
 
   # Backend (pyproject.toml + uv.lock). The uv ecosystem updates uv.lock;
   # the pip ecosystem would not.
