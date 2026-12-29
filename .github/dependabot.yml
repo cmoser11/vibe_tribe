@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # Keeps the actions in .github/workflows current. Pinned versions such as
+  # astral-sh/setup-uv@v10.4.2 have no floating tag, so this is how they move.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
