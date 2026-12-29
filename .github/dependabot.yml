@@ -11,3 +11,29 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: ci
+
+  # Frontend (package.json + package-lock.json). Minor and patch bumps come as
+  # one PR; majors get their own so breaking changes are reviewed one at a time.
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: deps
+    open-pull-requests-limit: 10
+
+  # Backend (pyproject.toml + uv.lock). The uv ecosystem updates uv.lock;
+  # the pip ecosystem would not.
+  - package-ecosystem: uv
+    directory: /backend
+    schedule:
+      interval: weekly
+    groups:
+      python-minor-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: deps
+    open-pull-requests-limit: 10
